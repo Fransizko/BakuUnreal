@@ -32,12 +32,14 @@ Oynamaq: `Oyna.bat` (hazır oyunu açır: `Oyun\Windows\Baku.exe`).
     powershell -File run_import.ps1 -mode map
     powershell -File build.ps1 ; powershell -File package.ps1
 İdxal gedəndə oyunu açmayın: yaddaş çatmır.
+
+Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D:\...`) yazmayın. Unreal başqa yerdədirsə: `$env:BAKU_UE`. Blender üçün (`autos.sh`): `BLENDER`.
 `Generator` qovluğu Unity layihəsinin nüsxəsidir. `D:\BakuGame` dəyişmir.
 
 ## Yoxlama
 - `blender -b -P Generator/Tools/look3d.py -- ad,x,hündürlük,z,hədəf_x,hədəf_h,hədəf_z`: hazır bölgənin şəkli, Unreal açmadan (`Shots/bax`).
 - `metro.ps1`: metro səfəri və 27 zal. `node Generator/Tools/stale.js`: layihədə artıq qalan parçalar.
-- `node Generator/Tools/surface_check.js D:/BakuUnreal/Export across <bölgə>`: yolda 5 sm-dən hündür pillələri sayır.
+- `node Generator/Tools/surface_check.js Export across <bölgə>`: yolda 5 sm-dən hündür pillələri sayır.
 - `car.ps1 -model 10 -fps 60`: maşının sürülməsini ölçür (qaz, əyləc, döngə, səki). `drive.ps1 -extra "-DriveKmh=130"`: şəhərdə özü sürür.
 - `shots.ps1 -list <ad>`: şəkil və sürət (`Shots/<ad>.txt`). `walk.ps1`: yer və divar. `drive.ps1`: sürmə. `node views.js <ad> "bravo@-46:-2412"`: mağaza qarşısında kamera.
 - `bash step.sh [maşın,maşın]`: generatordan sonrakı bütün addımlar ardıcıl (`Logs/step.txt`). `metro_look.py`, `rooms_try.js`: zallara və otaqlara Unreal-sız baxış. Loglar `Logs` qovluğundadır. İşləyən idxalı `stop_mine.ps1` dayandırır.

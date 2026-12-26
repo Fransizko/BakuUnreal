@@ -40,6 +40,11 @@ __pycache__/
 !/Generator/Tools/data/full/regions.json
 !/Generator/Assets/
 /Generator/Assets/*
+!/Generator/Assets/Baku/
+/Generator/Assets/Baku/*
+!/Generator/Assets/Baku/People/
+/Generator/Assets/Baku/People/*
+!/Generator/Assets/Baku/People/LICENSE-Microsoft-Rocketbox.txt
 !/Generator/Assets/StreamingAssets/
 /Generator/Assets/StreamingAssets/*
 !/Generator/Assets/StreamingAssets/*.txt

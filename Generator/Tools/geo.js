@@ -1,4 +1,5 @@
 // Names of districts, metro stations with their real entrances, for the map, the GPS and the metro: node geo.js -> Baku/Content/BakuData/geo.json
+const BAKU=require('path').resolve(__dirname,'../..').replace(/\\/g,'/');   // project folder
 const fs=require('fs'),P=require('path');const D=P.join(__dirname,'data/full/osm'),LAT0=40.366,LON0=49.8395,KX=111320*Math.cos(LAT0*Math.PI/180),KZ=111132,X=l=>+((l-LON0)*KX).toFixed(1),Z=l=>+((l-LAT0)*KZ).toFixed(1);
 const seen=new Set(),areas=[],st=[],en=[];for(const f of fs.readdirSync(D))for(const e of JSON.parse(fs.readFileSync(P.join(D,f))).elements){const k=e.type+e.id;if(seen.has(k))continue;seen.add(k);const t=e.tags||{};let la=e.lat,lo=e.lon;if(la==null){const b=e.bounds||(e.geometry?.length?{minlat:Math.min(...e.geometry.filter(Boolean).map(p=>p.lat)),maxlat:Math.max(...e.geometry.filter(Boolean).map(p=>p.lat)),minlon:Math.min(...e.geometry.filter(Boolean).map(p=>p.lon)),maxlon:Math.max(...e.geometry.filter(Boolean).map(p=>p.lon))}:null);if(!b)continue;la=(b.minlat+b.maxlat)/2;lo=(b.minlon+b.maxlon)/2}
  if(/^(town|suburb|village|quarter|neighbourhood|hamlet|city_block|city)$/.test(t.place||'')&&t.name&&t.name!=='Bakı')areas.push({n:t.name.replace(/ ?\\.*$/,'').replace(/ (qəsəbəsi|Qəsəbəsi)$/,''),x:X(lo),z:Z(la),k:/town|suburb|village|city$/.test(t.place)?1:2});
@@ -11,5 +12,5 @@ const metro=[],lines=[];LINES.forEach(([n,c,L],li)=>{lines.push({n,c,s:L.map(nam
 const twin={};metro.forEach((m,i)=>{for(let j=0;j<i;j++)if(Math.hypot(metro[j].x-m.x,metro[j].z-m.z)<320&&metro[j].l!==m.l){m.t=j;metro[j].t=i}});
 for(const e of en){let b=-1,bd=700;metro.forEach((m,i)=>{const d=Math.hypot(m.x-e.x,m.z-e.z);if(d<bd){bd=d;b=i}});if(b>=0&&!metro[b].e.find(q=>Math.hypot(q[0]-e.x,q[1]-e.z)<9))metro[b].e.push([e.x,e.z])}
 for(const m of metro)if(!m.e.length)m.e.push([m.x,m.z]);
-fs.writeFileSync('D:/BakuUnreal/Baku/Content/BakuData/geo.json',JSON.stringify({areas:A,lines,metro}));fs.writeFileSync(P.join(__dirname,'data/full/metro.json'),JSON.stringify(metro));
+fs.writeFileSync(BAKU+'/Baku/Content/BakuData/geo.json',JSON.stringify({areas:A,lines,metro}));fs.writeFileSync(P.join(__dirname,'data/full/metro.json'),JSON.stringify(metro));
 console.log('areas',A.length,'stations',metro.length,'entrances',metro.reduce((s,m)=>s+m.e.length,0));console.log(metro.map(m=>m.n+':'+m.e.length+(m.t!=null?'<->'+metro[m.t].n:'')).join(', '));

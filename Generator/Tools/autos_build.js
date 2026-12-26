@@ -1,6 +1,7 @@
 // Makes a game car out of a raw model: node autos_build.js <id>... -> Export/Cars/{Car,Far1,Far2,Full,Wheel,WheelFar}_<id>.gltf, data/cars/out/<id>.json, data/cars/prev/<id>_o.png
 // The real length sets the size; wheels are found by their shape; what nobody can see from outside is left out; badges are removed; plain colours go into the corner points, so a car needs few surfaces.
-const {load,parts,view,shade,D}=require('./autos.js'),png=require('./png.js'),fs=require('fs'),P=require('path');const OUT='D:/BakuUnreal/Export/Cars';fs.mkdirSync(OUT,{recursive:true});fs.mkdirSync(P.join(D,'out'),{recursive:true});
+const BAKU=require('path').resolve(__dirname,'../..').replace(/\\/g,'/');   // project folder
+const {load,parts,view,shade,D}=require('./autos.js'),png=require('./png.js'),fs=require('fs'),P=require('path');const OUT=BAKU+'/Export/Cars';fs.mkdirSync(OUT,{recursive:true});fs.mkdirSync(P.join(D,'out'),{recursive:true});
 const fleet=JSON.parse(fs.readFileSync(P.join(D,'fleet.json'))),FIX=fs.existsSync(P.join(D,'fix.js'))?require(P.join(D,'fix.js')):{};
 const lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 (async()=>{const {MeshoptSimplifier:S}=await import('./vendor/simplifier.mjs');await S.ready;

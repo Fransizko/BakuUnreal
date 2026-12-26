@@ -1,6 +1,7 @@
 // Joins all finished regions into the data the game reads: Baku/Content/BakuData/world.bin (streets, pavements, signals, blocks with their things), fronts.json.
 // Run after region.sh for every region: node --max-old-space-size=8000 world.js
-const fs = require('fs'), P = require('path'), EX = 'D:/BakuUnreal/Export', TO = 'D:/BakuUnreal/Baku/Content/BakuData', RS = JSON.parse(fs.readFileSync(P.join(__dirname, 'data/full/regions.json'))).filter(r => fs.existsSync(`${EX}/R/${r.id}/manifest.json`)); const PROPS = Object.keys(JSON.parse(fs.readFileSync(EX + '/manifest.json')).props), T = 240, B = 480;
+const BAKU=require('path').resolve(__dirname,'../..').replace(/\\/g,'/');   // project folder
+const fs = require('fs'), P = require('path'), EX = BAKU+'/Export', TO = BAKU+'/Baku/Content/BakuData', RS = JSON.parse(fs.readFileSync(P.join(__dirname, 'data/full/regions.json'))).filter(r => fs.existsSync(`${EX}/R/${r.id}/manifest.json`)); const PROPS = Object.keys(JSON.parse(fs.readFileSync(EX + '/manifest.json')).props), T = 240, B = 480;
 const strs = [''], si = new Map([['', 0]]), S = t => { t = t || ''; let i = si.get(t); if (i === undefined) { si.set(t, i = strs.length); strs.push(t); } return i; };
 const nodes = [], at = new Map(), edges = [], signals = [], lots = [], lanterns = [], jets = [], places = [], wn = [], we = [], fronts = [], homes = [], blocks = new Map(); let group = 0, cut = 0;
 const block = (i, j, r) => { const k = i + '_' + j; let b = blocks.get(k); if (!b) blocks.set(k, b = { i, j, r, city: [], fine: [], far: '', props: PROPS.map(() => []) }); return b; };

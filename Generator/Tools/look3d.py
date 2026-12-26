@@ -1,6 +1,7 @@
 # Quick picture of finished tiles without Unreal: blender -b -P look3d.py -- <name,x,up,z,tx,tup,tz> ...   (heights above the ground; one side only, like the game)
 import bpy, sys, json, os, struct, math, mathutils
-E = 'D:/BakuUnreal/Export/'; R = json.load(open('D:/BakuUnreal/Generator/Tools/data/full/regions.json')); f = open('D:/BakuUnreal/Generator/Tools/data/full/terrain.bin', 'rb'); T = json.loads(f.read(256).split(b'\0')[0])
+BAKU = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\', '/')   # project folder
+E = BAKU + '/Export/'; R = json.load(open(BAKU + '/Generator/Tools/data/full/regions.json')); f = open(BAKU + '/Generator/Tools/data/full/terrain.bin', 'rb'); T = json.loads(f.read(256).split(b'\0')[0])
 def gy(x, z):
     i = round((x - T['minX']) / T['G']); j = round((z - T['minZ']) / T['G']); f.seek(256 + 4 * (j * (T['NX'] + 1) + i)); return struct.unpack('<f', f.read(4))[0]
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE_NEXT'
@@ -22,4 +23,4 @@ for a in [v for v in sys.argv[sys.argv.index('--') + 1:]]:
     n, *v = a.split(','); x, u, z, tx, tu, tz = map(float, v); d = 150
     for i in range(math.floor((min(x, tx) - d) / 240), math.floor((max(x, tx) + d) / 240) + 1):
         for j in range(math.floor((min(z, tz) - d) / 240), math.floor((max(z, tz) + d) / 240) + 1): load(i, j)
-    p = mathutils.Vector((-x, -z, gy(x, z) + u)); t = mathutils.Vector((-tx, -tz, gy(tx, tz) + tu)); co.location = p; co.rotation_euler = (t - p).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = 'D:/BakuUnreal/Shots/bax/%s.png' % n; bpy.ops.render.render(write_still=True); print('LOOK', n)
+    p = mathutils.Vector((-x, -z, gy(x, z) + u)); t = mathutils.Vector((-tx, -tz, gy(tx, tz) + tu)); co.location = p; co.rotation_euler = (t - p).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = BAKU + '/Shots/bax/%s.png' % n; bpy.ops.render.render(write_still=True); print('LOOK', n)

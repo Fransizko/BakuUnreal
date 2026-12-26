@@ -1,9 +1,12 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "Misc/Paths.h"
 
 /** Game space of the city: metres, x east, y up, z north. Unreal: X west, Y north, Z up, centimetres. */
 namespace Baku
 {
+	// Pictures and results of the test runs: the Shots folder beside the Unreal project
+	inline FString Shots() { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../Shots")); }
 	inline FVector ToWorld(double X, double Y, double Z) { return FVector(-X * 100, Z * 100, Y * 100); }
 	inline FVector ToWorld(const FVector& G) { return ToWorld(G.X, G.Y, G.Z); }
 	inline FVector ToGame(const FVector& W) { return FVector(-W.X / 100, W.Z / 100, W.Y / 100); }

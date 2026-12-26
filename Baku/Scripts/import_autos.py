@@ -1,8 +1,9 @@
 # The cars: surfaces and pictures first, then the meshes in shares.  import_autos.py prep [fresh] | import_autos.py part <i> <n> [ids]
 import unreal, json, os, sys, time, importlib
+BAKU = os.path.dirname(os.path.normpath(os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())))).replace('\\', '/')   # project folder
 sys.path.insert(0, os.path.join(unreal.SystemLibrary.get_project_directory(), 'Scripts')); import surfaces; importlib.reload(surfaces)
 surfaces.SKY = surfaces.SKY.replace('if(w.y>700)', 'if(w.y>1150){Bounce=float3(1,.965,.9)*(340+90*n.y+40*n.x+20*n.z); return 0;} if(w.y>700)')   # metro halls are bright
-SRC = 'D:/BakuUnreal/Export/Cars/'; TEX = 'D:/BakuUnreal/Generator/Tools/data/cars/tex/'; TO = '/Game/Autos/'
+SRC = BAKU + '/Export/Cars/'; TEX = BAKU + '/Generator/Tools/data/cars/tex/'; TO = '/Game/Autos/'
 A = unreal.AssetToolsHelpers.get_asset_tools(); L = unreal.EditorAssetLibrary; ME = unreal.MaterialEditingLibrary; P = unreal.MaterialProperty; t0 = time.time()
 def say(*a): unreal.log('BAKU ' + ' '.join(str(x) for x in a) + '  [%.0f s]' % (time.time() - t0))
 J = json.load(open(SRC + 'list.json', encoding='utf-8')); ARG = sys.argv[1:]; MODE = ARG[0]
@@ -84,7 +85,7 @@ def metro():
     for b in ('name', 'way0', 'way1', 'exit', 'line'): k[b] = S + 'M_MetroBoard'
     look = {'T_' + a: unreal.load_asset(b) for a, b in k.items()}
     for n in ['Hall_s%d' % i for i in range(27)] + ['Coach', 'Entrance', 'Pyramid']:
-        if not unreal.BakuMaker.make('D:/BakuUnreal/Export/Metro/' + n + '.gltf', '', '/Game/Metro/' + n, look, True): unreal.log_error('BAKU metro shape failed ' + n)
+        if not unreal.BakuMaker.make(BAKU + '/Export/Metro/' + n + '.gltf', '', '/Game/Metro/' + n, look, True): unreal.log_error('BAKU metro shape failed ' + n)
     say('METRO SHAPES')
 def picture(f, name, most=1024):
     p = TO + 'T/' + name if name != 'T_plates' else TO + name
@@ -103,12 +104,12 @@ SHARED = {'A_paint': '/Game/Materials/M_BakuCarPaint', 'A_solid': TO + 'M_AutoSo
 if MODE == 'prep':
     picture(SRC + 'plates.png', 'T_plates', 2048); masters(); instance('MI_headglow', 'M_AutoGlow', Color=unreal.LinearColor(1, .93, .8, 1), Power=90); instance('MI_tailglow', 'M_AutoGlow', Color=unreal.LinearColor(1, .03, .01, 1), Power=22)
     for q in J['pics']:
-        n = q.rsplit('.', 1)[0]; car, k = n.rsplit('_', 1); o = json.load(open('D:/BakuUnreal/Generator/Tools/data/cars/out/%s.json' % car)); slot = o['pics'].index(q); instance('MI_%s_%d' % (car, slot), 'M_AutoPic', Base=picture(TEX + q, 'T_' + n), Paint=1 if car == 'blackcab' and slot == o['paintPic'] else 0)
+        n = q.rsplit('.', 1)[0]; car, k = n.rsplit('_', 1); o = json.load(open(BAKU + '/Generator/Tools/data/cars/out/%s.json' % car)); slot = o['pics'].index(q); instance('MI_%s_%d' % (car, slot), 'M_AutoPic', Base=picture(TEX + q, 'T_' + n), Paint=1 if car == 'blackcab' and slot == o['paintPic'] else 0)
     metro(); say('car surfaces', len(J['pics']))
 else:
     i, n = int(ARG[1]), int(ARG[2]); only = ARG[3].split(',') if len(ARG) > 3 else None; ids = [q for q in J['ids'] + ['metro'] if not only or q in only][i::n]; made = 0
     for q in ids:
-        o = json.load(open('D:/BakuUnreal/Generator/Tools/data/cars/out/%s.json' % q)); look = {k: unreal.load_asset(v) for k, v in SHARED.items()}
+        o = json.load(open(BAKU + '/Generator/Tools/data/cars/out/%s.json' % q)); look = {k: unreal.load_asset(v) for k, v in SHARED.items()}
         for s in range(len(o['pics'])): look['A_%s_%d' % (q, s)] = unreal.load_asset(TO + 'M/MI_%s_%d' % (q, s))
         for name, far in (('Car_', '|'.join(SRC + '%s_%s.gltf' % (f, q) for f in ('Far1', 'Far2'))), ('Wheel_', SRC + 'WheelFar_%s.gltf' % q), ('Room_', '')):
             if name == 'Room_' and q not in J['room']: continue

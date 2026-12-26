@@ -1,5 +1,6 @@
 // Is a wall in the sun? Rays against the exported triangles, independent of Unreal and Unity.
-const fs=require('fs'),P=require('path');const E='D:/BakuUnreal/Export';const M=require(E+'/manifest.json');const T=[];
+const BAKU=require('path').resolve(__dirname,'.').replace(/\\/g,'/');   // project folder
+const fs=require('fs'),P=require('path');const E=BAKU+'/Export';const M=require(E+'/manifest.json');const T=[];
 for(const t of M.tiles){const i=t.origin[0]/480,j=t.origin[2]/480;if(i<-2||i>1||j<-7||j>-4)continue;const g=JSON.parse(fs.readFileSync(P.join(E,t.file)));const bufs=g.buffers.map(b=>b.uri.startsWith('data:')?Buffer.from(b.uri.split(',')[1],'base64'):fs.readFileSync(P.join(E,b.uri)));
 for(const m of g.meshes)for(const p of m.primitives){const a=g.accessors[p.attributes.POSITION],v=g.bufferViews[a.bufferView],b=bufs[v.buffer],s=v.byteStride||12,o=(v.byteOffset||0)+(a.byteOffset||0);const ia=g.accessors[p.indices],iv=g.bufferViews[ia.bufferView],ib=bufs[iv.buffer],io=(iv.byteOffset||0)+(ia.byteOffset||0);const I=k=>ia.componentType===5125?ib.readUInt32LE(io+k*4):ib.readUInt16LE(io+k*2);const V=k=>[-b.readFloatLE(o+k*s)+t.origin[0],b.readFloatLE(o+k*s+4)+t.origin[1],b.readFloatLE(o+k*s+8)+t.origin[2]];const name=g.materials[p.material].name;
 for(let k=0;k<ia.count;k+=3){const A=V(I(k)),B=V(I(k+1)),C=V(I(k+2));if(Math.min(A[0],B[0],C[0])>150||Math.max(A[0],B[0],C[0])<-250||Math.min(A[2],B[2],C[2])>-2250||Math.max(A[2],B[2],C[2])<-2650)continue;T.push([A,B,C,name])}}}

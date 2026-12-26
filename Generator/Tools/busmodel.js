@@ -1,6 +1,7 @@
 // City buses built by hand after photographs: BakuBus (red and black, round front, white smile) and Xaliq Faiqoğlu (magenta, black windows, white roof). Plus a plain white one for the other companies.
 // Nose +z, y up, metres; the doors are on -x (the kerb side in the game). Node busmodel.js writes Export/Cars/Bus_*.gltf
-const fs=require('fs'),OUT='D:/BakuUnreal/Export/Cars/';
+const BAKU=require('path').resolve(__dirname,'../..').replace(/\\/g,'/');   // project folder
+const fs=require('fs'),OUT=BAKU+'/Export/Cars/';
 function bus(name,o){const S={},g=m=>S[m]??={p:[],n:[],u:[],c:[],i:[]};const q=(m,P,c,uv)=>{const a=P[1].map((v,i)=>v-P[0][i]),b=P[2].map((v,i)=>v-P[0][i]);let N=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];const l=Math.hypot(...N);if(l<1e-7)return;N=N.map(v=>v/l);const G=g(m),k=G.p.length/3;P.forEach((p,i)=>{G.p.push(...p);G.n.push(...N);G.u.push(...(uv?uv[i]:[0,0]));G.c.push(...(c||[255,255,255,85]))});G.i.push(k,k+1,k+2);if(P.length>3)G.i.push(k,k+2,k+3)};
  // a face turned to look away from the point I
  const f=(m,P,c,I,uv)=>{const a=P[1].map((v,i)=>v-P[0][i]),b=P[2].map((v,i)=>v-P[0][i]),N=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],C=[0,1,2].map(i=>P.reduce((s,p)=>s+p[i],0)/P.length-I[i]);if(N[0]*C[0]+N[1]*C[1]+N[2]*C[2]<0){P=P.slice().reverse();uv=uv&&uv.slice().reverse()}q(m,P,c,uv)};

@@ -19,7 +19,7 @@
 | `setup.ps1` | modelləri və teksturaları endirib yerinə qoyur |
 | `build.ps1`, `package.ps1` | kodu və hazır oyunu yığır |
 
-`setup.ps1`-dən başqa skriptlər layihənin `D:\BakuUnreal`, Unreal-ın isə `D:\Unreal\UE_5.9` qovluğunda olduğunu gözləyir.
+Layihə istənilən diskdə və qovluqda ola bilər, yalnız yolda boşluq olmasın. Skriptlər Unreal 5.9-u özləri tapır (`yollar.ps1`). Tapmasalar, yerini göstərin: `$env:BAKU_UE='C:\Epic Games\UE_5.9'`.
 
 ## Quraşdırmaq
 

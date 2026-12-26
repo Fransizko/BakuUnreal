@@ -1,7 +1,8 @@
 // Measures the finished road surface: drives a line across every two-way street and along every street
 // over the exported triangles and reports each step higher than 5 cm.
 // node surface_check.js [Export folder]
-const fs = require('fs'), P = require('path'), D = P.join(__dirname, 'data'), EX = process.argv[2] || 'D:/BakuUnreal/Export';
+const BAKU=require('path').resolve(__dirname,'../..').replace(/\\/g,'/');   // project folder
+const fs = require('fs'), P = require('path'), D = P.join(__dirname, 'data'), EX = process.argv[2] || BAKU+'/Export';
 const RID = process.argv[4], info = JSON.parse(fs.readFileSync(P.join(EX, RID ? `R/${RID}/cityinfo.json` : 'Data/cityinfo.json'))), man = JSON.parse(fs.readFileSync(P.join(EX, RID ? `R/${RID}/manifest.json` : 'manifest.json'))); if (!man.tileSize) man.tileSize = 240;
 const CELL = 4, tiles = new Map(), S = man.tileSize; for (const t of man.tiles) if (!t.fine) tiles.set(Math.round(t.origin[0] / S) + ',' + Math.round(t.origin[2] / S), t);
 const ORI = man.tiles.find(t => !t.fine).origin, loaded = new Map();
