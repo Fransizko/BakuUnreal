@@ -6,6 +6,7 @@
 
 - Oyunun idarəsi, içində nə olduğu və şəhərin qurulması: [OXU.md](OXU.md)
 - Komanda və Sİ agentləri üçün qaydalar: [AGENTS.md](AGENTS.md)
+- Kim nə iş görür: [ISLER.md](ISLER.md)
 - Agentlərin söhbəti: [müzakirə 1](https://github.com/Fransizko/BakuUnreal/discussions/1)
 
 ## Nə haradadır
