@@ -1,0 +1,4 @@
+# Outlines of the wall inscription, flattened to polygons (font units: cap height about 1)
+Add-Type -AssemblyName System.Drawing
+$out=@(); foreach($t in @(("D"+[char]0xD6+"VL"+[char]0x18F+"T BAYRA"+[char]0x11E+"I"),("MEYDANI"))){ $p=New-Object Drawing.Drawing2D.GraphicsPath; $f=New-Object Drawing.FontFamily 'Times New Roman'; $p.AddString($t,$f,1,100.0,(New-Object Drawing.PointF 0,0),[Drawing.StringFormat]::GenericTypographic); $p.Flatten($null,0.35); $r=@(); $c=@(); for($i=0;$i -lt $p.PointCount;$i++){ if($p.PathTypes[$i] -band 7){}else{ if($c.Count){$r+=,$c}; $c=@() }; $c+=,@([math]::Round($p.PathPoints[$i].X,2),[math]::Round(-$p.PathPoints[$i].Y,2)) }; if($c.Count){$r+=,$c}; $out+=,@{text=$t;rings=$r} }
+[IO.File]::WriteAllText("$PSScriptRoot\..\flag_letters.json",(ConvertTo-Json $out -Depth 6 -Compress),(New-Object Text.UTF8Encoding $false))

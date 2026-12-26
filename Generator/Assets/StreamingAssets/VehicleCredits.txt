@@ -1,0 +1,95 @@
+Vehicles: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Changed for this game: scale, fewer triangles, hidden parts, badges and lettering removed, new paint, plates and wheels handling. No endorsement by the authors or by any vehicle maker is implied.
+
+"VAZ-2101 1970-1980" by zhe_kan, https://sketchfab.com/3d-models/0118711b3925493a9ed2f07beb79b0f0, CC BY 4.0
+"VAZ-2106 Zhiguli (Lada 1600)" by Oleksandr_O, https://sketchfab.com/3d-models/40c38535091340f985e1eac1d80a15e5, CC BY 4.0
+"Lada 2107" by Aslan, https://sketchfab.com/3d-models/55bd23c141284e758e4eacc01df14037, CC BY 4.0
+"Vaz 2109" by zairiq zairiq, https://sketchfab.com/3d-models/c9e2c33c127e4b6bba9ec937f6f2f6f3, CC BY 4.0
+"Vaz_2110" by 87-Motors, https://sketchfab.com/3d-models/0d05abf548f246788751712838439d99, CC BY 4.0
+"LADA Priora VAZ-2170" by Okopchi, https://sketchfab.com/3d-models/4c67aa9408564f989460878c374dcb0f, CC BY 4.0
+"Lada Niva" by tiunov.se, https://sketchfab.com/3d-models/5a83c0cc63df418fa5bb9a2bf98dc9a6, CC BY 4.0
+"Lada Granta" by Ilya, https://sketchfab.com/3d-models/922d4ffb8a4647728830be45d846cca5, CC BY 4.0
+"Lada Vesta" by tiunov.se, https://sketchfab.com/3d-models/3c333139feb744ae9d36767c0e9cabfd, CC BY 4.0
+"GAZ 24 Volga" by maxdragonn, https://sketchfab.com/3d-models/19074d0e6287462ea5e2be3e0a115665, CC BY 4.0
+"GAZelle Next [FREE]" by UralStrong_lybnineg, https://sketchfab.com/3d-models/6f5f115cb8fc4bb2933b317f505d5708, CC BY 4.0
+"Mercedes-Benz E-class W124 (unfinished)" by OverLord, https://sketchfab.com/3d-models/4b468dbe4b6d4ca994bc7066b90781e2, CC BY 4.0
+"Mersedes-Benz S-class W140" by Black Snow, https://sketchfab.com/3d-models/ad9650076f4c491eb90d65ccb1378b9a, CC BY 4.0
+"Mercedes W202 C200 Diesel" by Xico CGI, https://sketchfab.com/3d-models/77f2ff60fd324966928524e7ff8c29e3, CC BY 4.0
+"Mercedes-Benz C180" by Nieve5677, https://sketchfab.com/3d-models/a3538b084565475a84842c178e37b3e8, CC BY 4.0
+"Mercedes- Benz C Class Wagon W204" by Nieve5677, https://sketchfab.com/3d-models/e800080743af4287828e3af23ffdcaad, CC BY 4.0
+"2002 Mercedes-benz E320 W210 4MATIC Sedan" by Maroi Mister Let Me Think Official 3D Studio, https://sketchfab.com/3d-models/1bac3d44716541a3aa0b53671911066e, CC BY 4.0
+"Mercedes Benz E55" by Romanov_13, https://sketchfab.com/3d-models/65ffc37bca0e4a89a7860b924513b77b, CC BY 4.0
+"Mersedes-Benz E-class w212" by Black Snow, https://sketchfab.com/3d-models/820387a848a8449eb6565ff35e74388a, CC BY 4.0
+"Mercedes-AMG E 63 S (W213)" by Mona x Supercars, https://sketchfab.com/3d-models/f61d8efb0b9b4c499fc66fcf35a4d09c, CC BY 4.0
+"Mersedes-Benz S-class W221" by Black Snow, https://sketchfab.com/3d-models/6b1c0ad55406406a8cf8177dc0a4f2b9, CC BY 4.0
+"Mercedes-Benz S-Class W222" by Ryan.Qin, https://sketchfab.com/3d-models/148c7b6bf06e44c9ae2bb923ff8b4846, CC BY 4.0
+"Mercedes-AMG GLE 63 Coupe 2022" by ceron_alex, https://sketchfab.com/3d-models/ac4667c76f4e4e6c813ff3e72bc07ff8, CC BY 4.0
+"Mercedes-Benz G-Class G63 AMG" by pranav27, https://sketchfab.com/3d-models/fa70ea228e5749c2b4951a895385b055, CC BY 4.0
+"Mercedes-Benz Sprinter" by Savelliy 07, https://sketchfab.com/3d-models/152f62800be34652af0545487129ca2e, CC BY 4.0
+"Mercedes Vito Utility Car" by solid3DDD, https://sketchfab.com/3d-models/fe704a2aa87a4921990d4973a6eef36d, CC BY 4.0
+"BMW E34 [stance style]" by Myedsu, https://sketchfab.com/3d-models/ffe1a3a1bcb34e0bb80f1aa41c9edb46, CC BY 4.0
+"BMW M5 (E39)" by Mona x Supercars, https://sketchfab.com/3d-models/d3d3e96a4fbf4990af173c5f51b93bd6, CC BY 4.0
+"BMW E46 MSport" by Ricy, https://sketchfab.com/3d-models/614c2f1660474178a1d4717b7492d1c7, CC BY 4.0
+"BMW 320i E90 Low Polly" by rifdanzz, https://sketchfab.com/3d-models/28f0bc2f0083417a8e521150529034d6, CC BY 4.0
+"2011 Alpina B5 BiTurbo (F10)" by tonielpro520, https://sketchfab.com/3d-models/1bbc44f148a24da8aeea139ef07f2040, CC BY 4.0
+"BMW 5-Series Sedan (G30) LCI" by Mona x Supercars, https://sketchfab.com/3d-models/c2910a4e0d154f2ebdc41e6265eaaac3, CC BY 4.0
+"BMW X5 (E53)" by Mona x Supercars, https://sketchfab.com/3d-models/996ef8c41d324846b5b8cfd3ff8c7031, CC BY 4.0
+"2009 BMW X5 XDrive 4.8i" by tonielpro520, https://sketchfab.com/3d-models/08b867223842444baaf88bd442991c5f, CC BY 4.0
+"2014 Toyota Corolla E180 EU (with interior)" by Armored Wave, https://sketchfab.com/3d-models/36f95efb0585464cae43a25a3b3392e8, CC BY 4.0
+"Toyota Corolla 2020" by ItsDiyor, https://sketchfab.com/3d-models/6d7d34ee42734d1ab28a6b1f1c5fc4fc, CC BY 4.0
+"Toyota Camry 2020" by ItsDiyor, https://sketchfab.com/3d-models/236a5a6e2fa6420fbdf641f4800cd544, CC BY 4.0
+"2006 Toyota Camry 24 G Limited" by tonielpro520, https://sketchfab.com/3d-models/3cf0bc6c19d14080a2cfdb80bc3efc57, CC BY 4.0
+"Toyota Prius 2012" by Doz3, https://sketchfab.com/3d-models/04eaf6b288cc466785365b7d985e3b29, CC BY 4.0
+"Toyota Prius 2020" by ItsDiyor, https://sketchfab.com/3d-models/ad0d925cb51040798d96f166db8c7f80, CC BY 4.0
+"Toyota Land Cruiser J200 2017" by David_Holiday, https://sketchfab.com/3d-models/374e85a6e18743429f6d9c0e7bbffb3c, CC BY 4.0
+"2021 Toyota RAV4 Hybrid" by tonielpro520, https://sketchfab.com/3d-models/de74fe4e98004c92b1103947597d1b53, CC BY 4.0
+"Hyundai Accent (TaGAZ) 2004" by panderlaike_design, https://sketchfab.com/3d-models/b00b5faebc314e54aef423e46230e963, CC BY 4.0
+"2017 Hyundai Sonata  Hybrid" by m3ika, https://sketchfab.com/3d-models/c435ef02b27140e2a5f800c622bb4c04, CC BY 4.0
+"2015_hyundai_tucson" by olanalans12345, https://sketchfab.com/3d-models/63329f3c57204a1a804a5d6a9882f66c, CC BY 4.0
+"2021 Kia Rio" by tonielpro520, https://sketchfab.com/3d-models/82803d9c4afb4cf2867ef364d31e6528, CC BY 4.0
+"Kia optima k5" by dannzjs, https://sketchfab.com/3d-models/6fc788c08348419d92588f2f541c5b50, CC BY 4.0
+"Kia Sportage (SL 2011-2014)" by farhad.Guli, https://sketchfab.com/3d-models/f15205a444fb42f7a2ebf6765a36026a, CC BY 4.0
+"Kia Sportage" by karaman.arman, https://sketchfab.com/3d-models/98a84407998a4bc6b4dee912b289f15b, CC BY 4.0
+"chevrolet Cobalt ltz" by uzb_rx7, https://sketchfab.com/3d-models/6bbacfcb4c224acda978f5ee74554b58, CC BY 4.0
+"2022 Kia Sorento PHEV Executive Line" by twr422, https://sketchfab.com/3d-models/340ded1d34c149a095b3281a1232494a, CC BY 4.0
+"2017 Chevrolet Cruze LTZ" by Ddiaz Design, https://sketchfab.com/3d-models/235872def34f43198c9c2e98ca439109, CC BY 4.0
+"2009_Chevrolet_Aveo" by creativelion, https://sketchfab.com/3d-models/0b2cf39c664043ccbdb5fa0261ae5644, CC BY 4.0
+"2016 Chevrolet Malibu 2.0 T Premier" by Ddiaz Design, https://sketchfab.com/3d-models/fc07e847ec6c4dbaa02d53e1110a6dd7, CC BY 4.0
+"Lacetti" by uzb_rx7, https://sketchfab.com/3d-models/d3c32dfa9aea435b838a907394e4f0d2, CC BY 4.0
+"Daewoo Nexia 2" by Q.SARDOR, https://sketchfab.com/3d-models/046bb8f994c3472393551ac7f729a477, CC BY 4.0
+"Daewoo-matiz" by Serial Designation N-0X0010010, https://sketchfab.com/3d-models/61be0476f0d64a9d8b37e4cdbc430fff, CC BY 4.0
+"Opel Astra G" by シRuletăシ, https://sketchfab.com/3d-models/27d4951a5eb2457f9e097b094d863858, CC BY 4.0
+"Vectra" by akyolefe319, https://sketchfab.com/3d-models/2e6e7e4e58ba4bbc9c8f9e9fe376c68a, CC BY 4.0
+"Ford Fusion 3D Model (High Quality)" by Mpgs.studio3DModels, https://sketchfab.com/3d-models/63e41ae2e64f433bb12aae11a2a76b78, CC BY 4.0
+"Volkswagen Tiguan 2020" by ItsDiyor, https://sketchfab.com/3d-models/fc46a721e21440a2a641750007942a13, CC BY 4.0
+"2018 Nissan Qashqai" by 007, https://sketchfab.com/3d-models/1dfd912e906a47ea8a2e261772b80498, CC BY 4.0
+"2023 Nissan X-Trail 4x4-i" by Ddiaz Design, https://sketchfab.com/3d-models/f9f2cbdacac74ee7acfe1c731195ccaa, CC BY 4.0
+"2011 Nissan Tiida Hatchback" by Jean Wally's™, https://sketchfab.com/3d-models/c5967683515b415583e871b290c6f5b8, CC BY 4.0
+"Nissan Sunny 2000" by Hayder_, https://sketchfab.com/3d-models/469c07c898b34acf9349a3d59f052f92, CC BY 4.0
+"2026 Mitsubishi Outlander ES" by twr422, https://sketchfab.com/3d-models/6347047d7187409aa85df73559f5298e, CC BY 4.0
+"Lexus RX 350 + rigged (+ rigged driver (human) )" by menarzuw, https://sketchfab.com/3d-models/6b9a1994b2dd445c8248270c81eead6b, CC BY 4.0
+"Range Rover (L405)" by Sloftm_Carz, https://sketchfab.com/3d-models/69710b943776432b9f7b9f75842c15ff, CC BY 4.0
+"2009 Porsche Cayenne Turbo S" by DisneyCars, https://sketchfab.com/3d-models/09c6832d4e4447c8b3992d7c51adbd8c, CC BY 4.0
+"2009 Dacia Logan" by Dave Love SketchFab, https://sketchfab.com/3d-models/bd250be9928342a9b6f632d80da1fdc3, CC BY 4.0
+"2011 Dacia (Renault) Duster" by razor24, https://sketchfab.com/3d-models/30bc2e09de66426bb67be72c95fa2476, CC BY 4.0
+"Renault Megane Sedan" by Mona x Supercars, https://sketchfab.com/3d-models/0c0d6c54a2424feb95447400a5c5e50e, CC BY 4.0
+"Mazda CX-5 2020" by ItsDiyor, https://sketchfab.com/3d-models/ea176c6ebe814be3b06641bf038f8642, CC BY 4.0
+"2023 BYD Song Plus" by Nazh Design ✔, https://sketchfab.com/3d-models/46546075cf4a40d4b75f010685168b9f, CC BY 4.0
+"2024 BYD Atto 3 Superior Extended Range" by Nazh Design ✔, https://sketchfab.com/3d-models/692058cf280d49408c2fb0a10157343e, CC BY 4.0
+"2024 BYD Seal Performance AWD" by Nazh Design ✔, https://sketchfab.com/3d-models/96ec5c34852f4c3090a755d4445f5e98, CC BY 4.0
+"2023 BYD Seagull" by Nazh Design ✔, https://sketchfab.com/3d-models/33660cc157df4e2485ae37e8235041b7, CC BY 4.0
+"CHANGAN CS35" by GARAGISTA, https://sketchfab.com/3d-models/662d8e45d1d544e3a3f2e36d33bca694, CC BY 4.0
+"CHERY TIGGO 9  2026" by GARAGISTA, https://sketchfab.com/3d-models/58b7015a220d4eed9d39a19ccd569861, CC BY 4.0
+"CHERY TIGGO 7 PRO 2026" by GARAGISTA, https://sketchfab.com/3d-models/5257c2750cc84f8b97beeaaf7d5d43ca, CC BY 4.0
+"GEELY EX5 2026" by GARAGISTA, https://sketchfab.com/3d-models/e371c22f36454caca4eb076574c08f1e, CC BY 4.0
+"HAVAL H6 HEV 2024" by GARAGISTA, https://sketchfab.com/3d-models/5f4841ba0ea344b0b78f1938c6f3dd37, CC BY 4.0
+"Zeekr 7X 2025" by ItsDiyor, https://sketchfab.com/3d-models/665a30d4c74048e4aec4749411844062, CC BY 4.0
+"Tesla M3 model" by wintrez, https://sketchfab.com/3d-models/3a602469d7874d1397efa67182198705, CC BY 4.0
+"2021 Tesla Model Y" by tonielpro520, https://sketchfab.com/3d-models/59e2ead369984b1a85c800ff6cf6789d, CC BY 4.0
+"Rusted old taxi" by Sousinho, https://sketchfab.com/3d-models/a31187a1168b400594e2a4f21b6cb418, CC BY 4.0
+"MAN Lion's City 12G (EfficiencyHybrid)" by KarpWorkz, https://sketchfab.com/3d-models/f4910577387c491bb37832d4abb1b01e, CC BY 4.0
+"Kamaz 5330" by Brout, https://sketchfab.com/3d-models/e86a62f4b8c84e03b2c6e32c51474bc7, CC BY 4.0
+"Fire Truck" by sayedgamal655, https://sketchfab.com/3d-models/bdaa56e372ac43c7abf2c5d652733e76, CC BY 4.0
+"Mercedes Vito Ambulanta" by solid3DDD, https://sketchfab.com/3d-models/c72f3a8962d847949e607e12fb18600f, CC BY 4.0
+"2023 Hyundai Creta" by 007, https://sketchfab.com/3d-models/995cd59ae58b4527b079dc4bf8a36049, CC BY 4.0
+"2002 Opel Zafira" by tonielpro520, https://sketchfab.com/3d-models/04d9c63c3b364688b192077fc23d8a2c, CC BY 4.0

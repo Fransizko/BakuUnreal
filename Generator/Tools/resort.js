@@ -1,0 +1,26 @@
+// Sea Breeze (Nardaran), looked up on photographs: The Grand (cream walls, tall ground floor, dark timber pergolas), Palazzo Verdi / Rosa (arches, tiled roof),
+// Polo Residence (white grid, dark glass, set-back dark top floor), Lighthouse and Park Residences (white terraces, dark cap). Outlines and floors from OpenStreetMap.
+const GRAND = [1074628590, 1074630219], PALAZZO = [1036599802, 1036599803, 1036599914];
+module.exports = ({ q, id, A, h, hi, lo, cx, cz, M, solid, boxAt, chunk, vert, quad, tri, area, hip, inside }) => {
+  if (!(cx > 10950 && cx < 13100 && cz > 24540 && A > 260 && h > 6)) return false;
+  const o = area(q.o) < 0 ? q.o.slice().reverse() : q.o, kind = GRAND.includes(id) ? 'grand' : PALAZZO.includes(id) ? 'palazzo' : A > 430 && A < 520 && cx > 12200 && cx < 12310 && cz < 24660 ? 'polo' : 'terrace';
+  const ground = kind === 'grand' ? 4.6 : kind === 'palazzo' ? 4.2 : 3.6, fl = Math.max(1, Math.round((h - ground) / 3.3)), top = hi + ground + fl * 3.3, B = hi + .1;
+  const edges = f => { for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1.2) continue; const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; f(a, d, [d[1], -d[0]], L); } };
+  const glass = (a, d, n, u, w, y0, y1, arch) => { for (const [m, g, v] of [[M.white, w + .16, .03], [M.glass, w, .07]]) { const c = chunk(m, a[0], a[1]), P = (s, y) => vert(c, [a[0] + d[0] * (u + s) + n[0] * v, y, a[1] + d[1] * (u + s) + n[1] * v], [n[0], 0, n[1]], [s / 2, y / 3]), low = y0 - (m === M.white ? .14 : 0), hig = y1 + (m === M.white && !arch ? .16 : 0); quad(c, P(-g, low), P(g, low), P(g, hig), P(-g, hig)); if (arch) { let last = [g, hig]; for (let k = 1; k <= 8; k++) { const t = k / 8 * Math.PI, now = [Math.cos(t) * g, hig + Math.sin(t) * g]; tri(c, P(0, hig), P(...last), P(...now)); last = now; } } } };
+  const terrace = (a, d, n, u0, u1, y, deep) => { boxAt(M.white, a, d, n, u0, u1, -.05, deep, y - .22, y + .04); boxAt(M.metal, a, d, n, u0, u1, deep - .07, deep - .01, y + 1, y + 1.05); boxAt(M.pane, a, d, n, u0 + .03, u1 - .03, deep - .055, deep - .03, y + .04, y + 1); };
+  if (kind === 'grand' || kind === 'palazzo') {
+    const W = kind === 'grand' ? M.white : M.cornice; solid(q, W, lo - 1.5, top, true, M.roof);
+    edges((a, d, n, L) => { const k = Math.max(1, Math.round(L / 4.4)), s = L / k; for (let j = 0; j < k; j++) { const u = (j + .5) * s; if (s < 2.4) continue; glass(a, d, n, u, Math.min(1.35, s * .32), B, hi + (kind === 'grand' ? 3.7 : 2.3), kind === 'palazzo'); for (let f = 0; f < fl; f++) { const y = hi + ground + f * 3.3; glass(a, d, n, u, .85, y + .15, y + 2.45, false); if ((j + f) % 2 === 0) terrace(a, d, n, u - 1.35, u + 1.35, y + .1, 1.15); } if (kind === 'grand') boxAt(W, a, d, n, j * s - .3, j * s + .3, -.05, .28, lo - .5, hi + ground - .3); }
+      boxAt(kind === 'grand' ? M.cornice : M.white, a, d, n, 0, L, -.05, .32, hi + ground - .35, hi + ground - .05); boxAt(M.cornice, a, d, n, 0, L, -.3, .2, top, top + .8);
+      if (kind === 'grand' && L > 9) for (let u = 1; u + 7 < L; u += 14) { const w = Math.min(8, L - u - 1); for (const p of [0, w]) for (const v of [-.6, -3.4]) boxAt(M.woodPanel, a, d, n, u + p - .12, u + p + .12, v - .12, v + .12, top, top + 2.7); for (const v of [-.6, -3.4]) boxAt(M.woodPanel, a, d, n, u - .4, u + w + .4, v - .1, v + .1, top + 2.7, top + 2.95); for (let t = 0; t <= w; t += .8) boxAt(M.woodPanel, a, d, n, u + t - .06, u + t + .06, -4, .9, top + 2.95, top + 3.12); } });
+    if (kind === 'palazzo') { if (o.length === 4 && !q.h.length) hip(o, top + .8, 2.6, M.roofRed); else edges((a, d, n, L) => boxAt(M.roofRed, a, d, n, 0, L, -1.6, .7, top + .8, top + 1.05)); }
+  } else if (kind === 'polo') {
+    solid(q, M.white, lo - 1.5, B, true); solid(q, M.glass, B, top - 3.3, true); const c = [cx, cz], shrink = o.map(p => [c[0] + (p[0] - c[0]) * .86, c[1] + (p[1] - c[1]) * .86]); solid({ o: shrink, h: [] }, M.glass, top - 3.3, top, true); solid({ o: o.map(p => [c[0] + (p[0] - c[0]) * .97, c[1] + (p[1] - c[1]) * .97]), h: [] }, M.metal, top, top + .45, true);
+    edges((a, d, n, L) => { const k = Math.max(2, Math.round(L / 2.9)); for (let j = 0; j <= k; j++) { const u = Math.min(L - .4, Math.max(0, L * j / k - .2)); boxAt(M.white, a, d, n, u, u + .4, -.05, .5, hi, top - 3.3); } for (let f = 0; f < fl; f++) boxAt(M.white, a, d, n, 0, L, -.05, .55, hi + ground + f * 3.3 - .45, hi + ground + f * 3.3); });
+  } else {
+    solid(q, M.white, lo - 1.5, B, true); solid(q, M.glass, B, top, true);
+    edges((a, d, n, L) => { const k = Math.max(1, Math.round(L / 4.4)), deep = L > 7 ? 1.4 : .18; for (let j = 0; j <= k; j++) { const u = Math.min(L - .7, Math.max(0, L * j / k - .35)); boxAt(M.white, a, d, n, u, u + .7, -.05, .22, hi, top); } for (let f = 0; f < fl; f++) { const y = hi + ground + f * 3.3; if (deep > 1) { boxAt(M.white, a, d, n, 0, L, -.05, .24, y - .5, y); terrace(a, d, n, 0, L, y, deep); for (let j = 0; j <= k; j += 2) { const u = Math.min(L - .2, L * j / k); boxAt(M.white, a, d, n, u, u + .2, .2, deep, y - .2, y + 3.1); } } else boxAt(M.white, a, d, n, 0, L, -.05, .24, y - .5, y); }
+      boxAt(M.white, a, d, n, 0, L, -.3, deep > 1 ? deep : .3, top - .1, top + .35); boxAt(M.metal, a, d, n, 0, L, -.3, deep > 1 ? deep + .15 : .4, top + .35, top + .55); });
+  }
+  return top;
+};

@@ -1,0 +1,68 @@
+// How shops look in real Baku (from street photographs): colours, front style and lettering. bg = board, fg = letters, panel = cladding round the windows.
+// style: portal = coloured cladding from the pavement to the roof of the shop, board = dark or coloured board above plain glazing, warm = wooden or awning front of cafes.
+const B=[
+ ['bravo',/^bravo/i,{bg:'#38a51f',fg:'#ffffff',panel:'#38a51f',style:'portal',canopy:1,posters:1,letters:[['Bravo','#ffffff','Trebuchet MS']],mark:'hex',W:12}],
+ ['araz',/^araz( |$)/i,{bg:'#3a3f45',fg:'#62b531',panel:'#3a3f45',style:'board',posters:1,letters:[['ar','#62b531','Trebuchet MS'],['a','#f08a1c','Trebuchet MS'],['z','#62b531','Trebuchet MS']],sub:['Supermarket','#f08a1c'],W:11}],
+ ['bazarstore',/bazar ?store/i,{bg:'#252d3a',fg:'#ffffff',panel:'#8d9298',style:'board',stripe:'#a9c41d',posters:1,letters:[['BAZAR','#ffffff','Arial'],['STORE','#a9c41d','Arial']],mark:'tree',W:12}],
+ ['oba',/^oba( |$)/i,{bg:'#0b7a3c',fg:'#ffffff',panel:'#0b7a3c',style:'board',posters:1,letters:[['OBA','#ffffff','Arial Black'],[' MARKET','#ffffff','Arial']],W:8}],
+ ['spar',/^spar/i,{bg:'#2c2f33',fg:'#ffffff',panel:'#d0202b',style:'portal',posters:1,letters:[['SPAR','#e8313a','Arial Black']],sub:['Market','#1fa04a'],W:9}],
+ ['kapital',/kapital bank|^birbank/i,{bg:'#cf0a3c',fg:'#ffffff',panel:'#cf0a3c',style:'portal',atm:2,letters:[['Kapital Bank','#ffffff','Segoe UI Semibold']],W:9}],
+ ['abb',/^abb( |$)|beynəlxalq bank/i,{bg:'#1d3f94',fg:'#ffffff',panel:'#2a55bd',style:'board',atm:2,letters:[['ABB','#ffffff','Segoe UI Semibold']],mark:'flower',W:9}],
+ ['unibank',/^unibank/i,{bg:'#f04e23',fg:'#ffffff',panel:'#55585c',style:'board',atm:1,letters:[['Unibank','#ffffff','Trebuchet MS']],W:8}],
+ ['rabita',/rabit[əe] ?bank/i,{bg:'#1b4d3a',fg:'#ffffff',panel:'#5c6462',style:'board',atm:1,letters:[['Rabitabank','#ffffff','Segoe UI Semibold']],W:8}],
+ ['yelo',/^yelo/i,{bg:'#ffd200',fg:'#1b1b1b',panel:'#2b2b2b',style:'board',atm:1,letters:[['Yelo Bank','#1b1b1b','Trebuchet MS']],W:8}],
+ ['bankofbaku',/bank of baku/i,{bg:'#0f6aa8',fg:'#ffffff',panel:'#0f6aa8',style:'board',atm:1,letters:[['Bank of Baku','#ffffff','Segoe UI Semibold']],W:9}],
+ ['kontakt',/^kontakt/i,{bg:'#e0182d',fg:'#ffffff',panel:'#17181a',style:'portal',posters:1,letters:[['kontakt','#ffffff','Trebuchet MS']],sub:['HOME','#ffffff'],W:10}],
+ ['bakcell',/^bakcell/i,{bg:'#e3002b',fg:'#ffffff',panel:'#e3002b',style:'board',letters:[['bakcell','#ffffff','Trebuchet MS']],W:7}],
+ ['azercell',/^az[əe]rcell/i,{bg:'#5b2482',fg:'#ffffff',panel:'#5b2482',style:'board',letters:[['Azercell','#ffffff','Trebuchet MS']],W:7}],
+ ['nar',/^nar( |$)/i,{bg:'#a5004f',fg:'#ffffff',panel:'#a5004f',style:'board',letters:[['nar','#ffffff','Arial Black']],W:6}],
+ ['ispace',/^ispace/i,{bg:'#f2f2f4',fg:'#16171a',panel:'#d9dadd',style:'portal',letters:[['iSpace','#16171a','Segoe UI Semibold']],W:9}],
+ ['kfc',/^kfc/i,{bg:'#c8102e',fg:'#ffffff',panel:'#c8102e',style:'portal',tables:1,letters:[['KFC','#ffffff','Arial Black']],W:10}],
+ ['mcd',/^mcdonald/i,{bg:'#33302b',fg:'#ffc72c',panel:'#5a4a38',style:'portal',tables:1,letters:[["McDonald's",'#ffffff','Trebuchet MS']],mark:'arch',W:12}],
+ ['bk',/^burger king/i,{bg:'#502314',fg:'#ff8732',panel:'#502314',style:'portal',tables:1,letters:[['BURGER KING','#ff8732','Arial Black']],W:9}],
+ ['starbucks',/^starbucks/i,{bg:'#1e3932',fg:'#ffffff',panel:'#23392f',style:'board',tables:3,letters:[['STARBUCKS','#ffffff','Arial Black']],W:9}],
+ ['papajohns',/^papa john/i,{bg:'#0d5c3f',fg:'#ffffff',panel:'#8f1d25',style:'board',letters:[["PAPA JOHN'S",'#ffffff','Arial Black']],W:7}],
+ ['dominos',/^domino/i,{bg:'#0b5d8e',fg:'#ffffff',panel:'#0b5d8e',style:'board',letters:[["Domino's Pizza",'#ffffff','Trebuchet MS']],W:7}],
+ ['gloria',/^gloria jean/i,{bg:'#26211d',fg:'#e8d6a8',panel:'#3b2b20',style:'warm',tables:3,letters:[["Gloria Jean's Coffees",'#e8d6a8','Georgia']],W:9}],
+ ['costa',/^costa( |$)/i,{bg:'#6d1f37',fg:'#ffffff',panel:'#6d1f37',style:'board',tables:2,letters:[['COSTA COFFEE','#ffffff','Trebuchet MS']],W:8}],
+ ['cinnabon',/^cinnabon/i,{bg:'#1c4a63',fg:'#ffffff',panel:'#1c4a63',style:'board',tables:1,letters:[['CINNABON','#ffffff','Trebuchet MS']],W:6}],
+ ['paul',/^paul( |$)/i,{bg:'#191919',fg:'#ffffff',panel:'#191919',style:'warm',tables:3,letters:[['PAUL','#ffffff','Georgia']],W:8}],
+ ['mado',/^mado/i,{bg:'#5a1822',fg:'#f3dfae',panel:'#5a1822',style:'warm',tables:3,letters:[['MADO','#f3dfae','Georgia']],W:10}],
+ ['lcw',/waikiki/i,{bg:'#1653af',fg:'#ffffff',panel:'#e9eaec',style:'portal',letters:[['LC WAIKIKI','#ffffff','Arial']],W:12}],
+ ['zara',/^zara( |$)/i,{bg:'#f0efec',fg:'#111111',panel:'#e4e2dd',style:'portal',letters:[['ZARA','#111111','Georgia']],W:12}],
+ ['mango',/^mango/i,{bg:'#efede8',fg:'#111111',panel:'#e4e2dd',style:'portal',letters:[['MANGO','#111111','Segoe UI Semibold']],W:9}],
+ ['levis',/^levi/i,{bg:'#c41230',fg:'#ffffff',panel:'#4a3a2e',style:'board',letters:[["Levi's",'#ffffff','Arial Black']],W:7}],
+ ['adidas',/^adidas/i,{bg:'#121212',fg:'#ffffff',panel:'#121212',style:'portal',letters:[['adidas','#ffffff','Trebuchet MS']],W:8}],
+ ['colins',/^colin/i,{bg:'#0b3c7d',fg:'#ffffff',panel:'#dcdcdc',style:'board',letters:[["COLIN'S",'#ffffff','Arial Black']],W:7}],
+ ['lacoste',/^lacoste/i,{bg:'#0a4a36',fg:'#ffffff',panel:'#eceae4',style:'portal',letters:[['LACOSTE','#ffffff','Segoe UI Semibold']],W:7}],
+ ['yves',/^yves rocher/i,{bg:'#0d6b3a',fg:'#ffffff',panel:'#f0f0ea',style:'portal',letters:[['YVES ROCHER','#ffffff','Segoe UI Semibold']],W:6}],
+ ['jysk',/^jysk/i,{bg:'#123f7d',fg:'#ffffff',panel:'#c9ccd0',style:'board',letters:[['JYSK','#ffffff','Arial Black']],W:11}],
+ ['askona',/^askona/i,{bg:'#0d3a6e',fg:'#ffffff',panel:'#cfd2d6',style:'board',letters:[['askona','#ffffff','Trebuchet MS']],W:8}],
+ ['zeferan',/zəfəran/i,{bg:'#1f4a94',fg:'#ffffff',panel:'#c9cfd6',style:'board',cross:1,posters:1,letters:[['ZƏFƏRAN','#ffffff','Arial Black'],[' APTEK','#ff3b3b','Arial Black']],W:9}],
+ ['buta',/^buta.*apt/i,{bg:'#1f57a8',fg:'#ffffff',panel:'#d8a13a',style:'board',cross:1,letters:[['buta aptek','#ffffff','Trebuchet MS']],W:8}],
+ ['avis',/^avis/i,{bg:'#0f8a43',fg:'#ffffff',panel:'#0f8a43',style:'board',cross:1,posters:1,letters:[['AVİS APTEK','#ffffff','Arial Black']],W:8}]
+];
+// which interior is behind the glass, how wide the front is, and what stands outside
+const KIND=[
+ [/supermarket|mall|department_store/,{cat:0,W:9,posters:1,crates:1,bin:1}],
+ [/convenience|greengrocer|butcher|deli|farm|dairy|seafood|frozen|general|grocery|kiosk/,{cat:0,W:5.5,crates:1,bin:1,posters:1}],
+ [/alcohol|wine|beverages|tobacco/,{cat:0,W:5}],
+ [/cafe|coffee|ice_cream|tea/,{cat:1,W:7,style:'warm',tables:2,awning:1}],
+ [/restaurant|fast_food|food_court|bar|pub|nightclub|biergarten|hookah/,{cat:2,W:8,style:'warm',tables:2,awning:1}],
+ [/pharmacy|chemist|medical/,{cat:3,W:6.5,bg:'#0f8a43',fg:'#ffffff',panel:'#0f8a43',cross:1,posters:1}],
+ [/bank|bureau|money/,{cat:4,W:8,atm:1}],
+ [/office|travel|estate|insurance|lawyer|notary|company|education|architecture|research|advertising|marketing|copyshop|ticket|car_rental|language|prep_school|driving/,{cat:4,W:5.5}],
+ [/clothes|shoes|fashion|boutique|bag|tailor|fabric|baby|leather|sports|wedding|underwear/,{cat:5,W:7}],
+ [/electronics|computer|mobile|phone|telecom|hifi|appliance|photo|video|camera|music|game/,{cat:6,W:6.5,posters:1}],
+ [/beauty|hairdresser|cosmetics|perfum|massage|tattoo|nail|barber/,{cat:7,W:5}],
+ [/jewel|watch|gift|art|antique|souvenir|carpet|optic|craft|toys|frame/,{cat:8,W:5}],
+ [/bakery|pastry|confection|chocolate/,{cat:9,W:5.5,awning:1}],
+ [/florist|garden|flower/,{cat:10,W:4.5,flowers:1,awning:1}],
+ [/furniture|bed|interior|curtain|kitchen|lighting|houseware|doityourself|hardware|paint|trade|bathroom|tiles|car|bicycle|motor|tyres|electrical/,{cat:11,W:7.5}],
+ [/clinic|doctor|dentist|veterinary|laboratory/,{cat:3,W:6,bg:'#ffffff',fg:'#b3202a',panel:'#d9dde0'}],
+ [/books|stationery|newsagent|library/,{cat:12,W:5.5}],
+ [/hostel|guest_house|motel/,{cat:4,W:4,awning:1}]
+];
+exports.brand=s=>{if(s.cls!=='shop')return null;for(const[id,re,o]of B)if(re.test(s.text.trim())){if(id==='araz'&&!/supermarket|convenience/.test(s.kind))continue;if((id==='zeferan'||id==='buta'||id==='avis')&&!/pharmacy/.test(s.kind))continue;return{id,...o}}return null};
+exports.kind=k=>{for(const[re,o]of KIND)if(re.test(k))return o;return{cat:4,W:5}};
+exports.all=B;

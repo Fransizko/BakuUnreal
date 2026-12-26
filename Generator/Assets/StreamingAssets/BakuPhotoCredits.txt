@@ -1,0 +1,52 @@
+BakuGame | Photographic materials
+
+Each adapted image retains the licence stated next to its source. The texture
+names include the corresponding _n relief maps. Edits include cropping,
+perspective rectification, colour and illumination adjustment, blending at tile
+edges, and estimation of surface normals and smoothness from image intensity.
+
+qalaRibs (tower.jpg) — Wertuose, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Maiden_Tower,_Baku,_Azerbaijan.jpg
+
+qalaBase (q1.jpg) — Derek Jones, uploaded by Jacobolus, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:Baku_Maiden_Tower.jpg
+
+icherisheherWall (w3.jpg) — Interfase, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Fortress_of_Baku_Walls.jpg
+
+oldTownDoor, oldTownArch, oldTownWalk, oldTownSetts and icherisheherSetts (road.jpg) — shankar s. from Dubai, CC BY 2.0
+https://commons.wikimedia.org/wiki/File:Delightful_cobble_stoned_streets_of_Icheri_Shehr_(36880751866).jpg
+
+nizami81 (n81.jpg) — Shikhlinski, public domain
+https://commons.wikimedia.org/wiki/File:Building_No-81.jpg
+
+bakuSatellite (sat.jpg) — SentinelHub, CC BY 2.0
+Contains modified Copernicus Sentinel data [2023], processed by Sentinel Hub/Pierre Markuse.
+20 April 2023. Cropped, aligned to the mapped coastline, resampled and blended with terrain.
+https://commons.wikimedia.org/wiki/File:Baku,_Azerbaijan_-_20_April_2023_(52920696456).jpg
+
+bakuSkySat (sky.jpg) — Planet Labs, Inc., CC BY-SA 4.0
+Baku City Circuit, April 9, 2018 SkySat. Original RGB image projected onto
+the game map and blended with terrain and Sentinel imagery at runtime.
+https://commons.wikimedia.org/wiki/File:Baku_City_Circuit,_April_9,_2018_SkySat.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Map data © OpenStreetMap contributors (ODbL)
+https://www.openstreetmap.org/copyright
+
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0/
+CC BY 2.0 https://creativecommons.org/licenses/by/2.0/
+
+Additional photographic materials, cropped, perspective corrected, colour
+adjusted and converted to colour and normal maps under each source licence.
+
+puppetFront | Urek Meniashvili | CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Baku_Puppet_Theatre_building.JPG
+
+governmentArch, governmentWindows, hiltonBlue, neftchilar | Nemoralis | CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Hilton_Hotel_and_Government_House,_Baku.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+museumWindows, museumEntrance, museumFrieze, museumPaving | Marco Monelli | CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Sabayil,_Baku,_Azerbaijan_-_panoramio_(131).jpg

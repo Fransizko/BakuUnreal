@@ -1,0 +1,10 @@
+// First look at the raw models: node autos_look.js <id>... writes data/cars/prev/<id>.png (side, front, back, three-quarter) and prints wheels and materials
+const {load,parts,view,shade,D}=require('./autos.js'),png=require('./png.js'),fs=require('fs'),P=require('path');
+const fleet=JSON.parse(fs.readFileSync(P.join(D,'fleet.json')));
+const raw=(id,i)=>{const f=P.join(D,'tex',id+'_'+i+'.raw');return fs.existsSync(f)?fs.readFileSync(f):null};
+for(const id of process.argv.slice(2)){const m=load(id),F=fleet.find(f=>f.id===id),j=m.j,N=m.tri.length/3;
+ const mats=(j.materials||[]).map((q,i)=>{const p=q.pbrMetallicRoughness||{};let c=(p.baseColorFactor||[1,1,1,1]).slice();const e=q.extensions?.KHR_materials_pbrSpecularGlossiness;if(e)c=(e.diffuseFactor||[1,1,1,1]).slice();const t=p.baseColorTexture??e?.diffuseTexture;let dev=0;if(t){const r=raw(id,j.textures[t.index].source);if(r){const a=[0,0,0],s=[0,0,0];for(let k=0;k<4096;k++)for(let q=0;q<3;q++){const v=(r[k*4+q]/255)**2.2;a[q]+=v;s[q]+=v*v}for(let q=0;q<3;q++){a[q]/=4096;dev+=Math.sqrt(Math.max(0,s[q]/4096-a[q]*a[q]));c[q]*=a[q]}}}return{n:q.name||'m'+i,c,t:!!t,dev,b:q.alphaMode==='BLEND'}});
+ let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const v of m.tri)for(let a=0;a<3;a++){const x=m.pos[v*3+a];lo[a]=Math.min(lo[a],x);hi[a]=Math.max(hi[a],x)}const s=hi.map((h,a)=>h-lo[a]),ctr=hi.map((h,a)=>(h+lo[a])/2),ax=s[0]>s[2]?0:2,span=Math.max(s[0],s[2])*1.05;
+ const W=480,H=270,out=Buffer.alloc(W*2*H*2*4),col=t=>{const q=mats[m.mat[t]];return q?q.c:[.6,.6,.6]};const A=ax===2?Math.PI/2:0;[[A,0,span],[A+Math.PI/2,.12,span*.62],[A-Math.PI/2,.12,span*.62],[A+.7,.35,span*.95]].forEach(([a,e,sp],k)=>shade(m,view(m,null,a,e,W,H,sp,ctr),col,out,W*2,(k%2)*W,(k>>1)*H));
+ const rgb=Buffer.alloc(W*2*H*2*3);for(let k=0;k<W*2*H*2;k++){rgb[k*3]=out[k*4];rgb[k*3+1]=out[k*4+1];rgb[k*3+2]=out[k*4+2]}png.write(P.join(D,'prev',id+'.png'),W*2,H*2,rgb);
+ console.log(id,'tris',Math.round(N/1000)+'k','size',s.map(v=>v.toFixed(2)).join(' x '),'ratio h/l',(s[1]/Math.max(s[0],s[2])).toFixed(2),'w/l',(Math.min(s[0],s[2])/Math.max(s[0],s[2])).toFixed(2))}

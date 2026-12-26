@@ -1,0 +1,54 @@
+# Public repository: everything is ignored, only the lines with ! are uploaded.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/AGENTS.md
+!/OXU.md
+!/MASINLAR_MENBE.md
+!/Oyna.bat
+!/*.ps1
+!/*.sh
+!/*.js
+
+# Unreal project: code, settings, import scripts (no .uasset, see README)
+!/Baku/
+/Baku/*
+!/Baku/Baku.uproject
+!/Baku/Config/
+!/Baku/Source/
+!/Baku/Scripts/
+__pycache__/
+
+# City generator
+!/Generator/
+/Generator/*
+!/Generator/README.md
+!/Generator/Tools/
+/Generator/Tools/data/*
+!/Generator/Tools/data/*.json
+!/Generator/Tools/data/facades/
+/Generator/Tools/data/facades/*
+!/Generator/Tools/data/facades/*.json
+!/Generator/Tools/data/bus/
+!/Generator/Tools/data/signs/
+/Generator/Tools/data/signs/*
+!/Generator/Tools/data/signs/*.ps1
+!/Generator/Tools/data/full/
+/Generator/Tools/data/full/*
+!/Generator/Tools/data/full/regions.json
+!/Generator/Assets/
+/Generator/Assets/*
+!/Generator/Assets/StreamingAssets/
+/Generator/Assets/StreamingAssets/*
+!/Generator/Assets/StreamingAssets/*.txt
+
+# Never: the purchased model, other people's photos, keys
+**/purchased/
+**/photos/
+*.pem
+*.key
+.env*
+**/*_before*
+**/cars_found.json
+/Generator/Tools/preview*.png

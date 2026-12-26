@@ -1,0 +1,61 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "BakuTraffic.generated.h"
+
+/** Cars that drive the real streets, cars parked along them, and the traffic lights. Everything is drawn as instances. */
+UCLASS()
+class ABakuTraffic : public AActor
+{
+	GENERATED_BODY()
+public:
+	ABakuTraffic();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Delta) override;
+	static class UStaticMesh* Mesh(const FString& Name, const TCHAR* Folder = TEXT("Cars"));
+	/** 0 day, 1 night; set by ABakuSky */
+	static float Night() { return NightNow; }
+	static float NightNow;
+	/** The closest parked car: name for the prompt, or taken away so that the player can drive it. */
+	bool Near(const FVector& At, float Reach, FString& Name);
+	bool Take(const FVector& At, float Reach, int32& Model, FLinearColor& Color, FTransform& Where);
+	/** Puts a car the player left back into the street furniture is not needed: it stays as it is. */
+	int32 Moving() const;
+	/** Every moving street car: where it is and half its length in metres. */
+	void EachCar(TFunctionRef<void(const FVector&, float)> F) const;
+	friend class ABakuBuses;
+	/** Street cars that were hit and now obey physics like the player's car. */
+	int32 LooseCars() const { return Loose.Num(); } int32 Woken = 0;
+	/** Cars parked along the streets of one block, called by ABakuWorld when the block has come or goes. */
+	void ParkBlock(int32 Block); void ClearBlock(int32 Block);
+	UPROPERTY(EditAnywhere, Category = "Baku") int32 Count = 60;
+private:
+	struct FMover { int32 Model = 0, Edge = -1, Lane = 0, Index = 0; bool bIn = false; float Speed = 0, Cruise = 10, Spin = 0, Blocked = 0, Retry = 0; FLinearColor Color = FLinearColor::White; FVector Pos = FVector(0, 0, -1e6); FQuat Rot = FQuat::Identity; FVector Up = FVector::UpVector; double Road = 1e9; };
+	struct FSlot { FVector Pos; FQuat Rot; int32 Model, Index; FLinearColor Color; bool bTaken = false; };
+	struct FSet { TObjectPtr<class UInstancedStaticMeshComponent> Body, Wheel; int32 Num = 0; TArray<FTransform> WasBody, WasWheel; };
+	struct FParked { TArray<FSlot> Slots; TArray<FSet> Sets; };
+	TArray<FMover> Cars; TMap<int32, FParked> Parked; TSet<uint32> Gone; TArray<float> Trim; TArray<FSet> Moves; TArray<int32> Shown; FIntPoint ShownAt = FIntPoint(MAX_int32, 0); FRandomStream Dice;
+	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> Keep; UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> Boxes; UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> ParkBoxes; UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Lamps;
+	UPROPERTY() TArray<TObjectPtr<class ABakuCar>> Loose; TArray<TWeakObjectPtr<class ABakuCar>> Others; float NextOthers = 0; void Wake(); class ABakuCar* Free(int32 Model, const FLinearColor& Color, const FVector& Foot, const FQuat& Rot, const FVector& Velocity);
+	float NextBoxes = 0; TArray<int32> LampState;
+	FVector Focus() const; FVector PlayerCar() const; FVector LaneAt(int32 Edge, const FVector& At, int32 Lane) const; FVector Gate(int32 Edge, bool bEnd, int32 Lane) const; bool Spawn(int32 I, float Near); int32 Next(int32 Edge); float Closed(int32 Edge, float Remaining, float Speed) const; int32 Pick(bool bBus, float MaxLength);
+	FSet MakeSet(int32 Model, bool bParked); void WheelsOf(const FTransform& T, int32 Model, float Spin, TArray<FTransform>& Out) const; void Lights(); void Hide(FParked& Pk, FSlot& S); FSlot* Closest(const FVector& At, float Reach, int32* Block = nullptr); static uint32 NameOf(const FVector& P) { return HashCombine(GetTypeHash(FMath::RoundToInt32(P.X / 50)), GetTypeHash(FMath::RoundToInt32(P.Y / 50))); }
+};
+
+/** Sun, sky and lamps for day, dusk and night. */
+UCLASS()
+class ABakuSky : public AActor
+{
+	GENERATED_BODY()
+public:
+	ABakuSky();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Delta) override;
+	/** 0 day, 1 dusk, 2 night */
+	void Set(int32 NewPart, bool bNow = false); int32 Part = 0;
+	/** Eyes get used to the light of a room. */
+	void SetInside(bool b, bool bUnderground = false) { bInside = b; bDeep = b && bUnderground; bDirty = true; }
+private:
+	float Mix = 0; bool bDirty = true, bInside = false, bDeep = false; float NextLamps = 0; UPROPERTY() TObjectPtr<class ADirectionalLight> Sun; UPROPERTY() TObjectPtr<class ASkyLight> Sky; float SkyWas = 1; UPROPERTY() TObjectPtr<class APostProcessVolume> Post; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Mood; UPROPERTY() TArray<TObjectPtr<class USpotLightComponent>> Pool; TArray<FVector> Posts; FIntPoint PostsAt = FIntPoint(MAX_int32, 0);
+	void Apply();
+};
