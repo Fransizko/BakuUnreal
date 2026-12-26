@@ -52,3 +52,4 @@ __pycache__/
 **/*_before*
 **/cars_found.json
 /Generator/Tools/preview*.png
+/_content/
