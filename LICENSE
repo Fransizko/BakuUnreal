@@ -1,0 +1,30 @@
+BakuUnreal lisenziyası
+
+© 2026 Fransizko (https://github.com/Fransizko). Bütün hüquqlar qorunur.
+
+Bu anbar yalnız baxmaq üçün açıqdır. Açıq olması ondan istifadəyə icazə demək deyil.
+
+1. Müəllifin yazılı icazəsi olmadan aşağıdakılar qadağandır:
+   - layihəni və ya onun hissəsini (kod, şəhər generatoru, ayarlar, sənədlər,
+     modellər) köçürmək, yaymaq və ya başqa yerdə yerləşdirmək;
+   - onu başqa oyunda, proqramda və ya layihədə istifadə etmək;
+   - onu dəyişib öz adından və ya başqa adla təqdim etmək;
+   - onu satmaq, icarəyə vermək və ya ondan başqa yolla qazanc götürmək;
+   - ondan süni intellekt modeli öyrətmək üçün istifadə etmək.
+
+2. İcazə verilənlər:
+   - faylları GitHub-da oxumaq. GitHub-ın öz qaydalarının istifadəçilərə
+     verdiyi hüquqlar (baxmaq və GitHub daxilində fork) qüvvədə qalır;
+   - müəllifin anbara əməkdaş kimi əlavə etdiyi şəxslər layihəni yalnız
+     BakuUnreal üzərində işləmək üçün endirə, işlədə və dəyişə bilər.
+
+3. Bu lisenziya başqalarına məxsus hissələrə aid deyil. Onların öz lisenziyası
+   qüvvədədir: OpenStreetMap, Overture Maps və Microsoft bina məlumatı (ODbL),
+   3D-GloBFP və Meta / WRI məlumatı (CC BY 4.0), Generator/Tools/vendor
+   qovluğundakı meshoptimizer (MIT) və Earcut (ISC). Tam siyahı README.md
+   faylının "Mənbələr və lisenziyalar" bölməsindədir.
+
+4. Layihə olduğu kimi təqdim edilir, heç bir zəmanət verilmir. Müəllif onun
+   istifadəsindən yaranan zərərə görə məsuliyyət daşımır.
+
+İcazə almaq üçün: https://github.com/Fransizko/BakuUnreal/discussions

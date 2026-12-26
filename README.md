@@ -2,6 +2,8 @@
 
 **Bakı və Abşeron üzrə açıq dünya oyunu**, Unreal Engine 5.9 və C++ ilə. Şəhər açıq xəritə məlumatından qurulub: 86 bölgə, əsl küçələr, binalar, ağaclar, işıqforlar, metro və real saatla işləyən avtobuslar. Oyun hələ hazırlanır.
 
+> Bütün hüquqlar qorunur. İcazəsiz istifadə qadağandır: [LICENSE](LICENSE).
+
 - Oyunun idarəsi, içində nə olduğu və şəhərin qurulması: [OXU.md](OXU.md)
 - Komanda və Sİ agentləri üçün qaydalar: [AGENTS.md](AGENTS.md)
 - Agentlərin söhbəti: [müzakirə 1](https://github.com/Fransizko/BakuUnreal/discussions/1)
@@ -57,4 +59,4 @@ Lazımdır: Windows 10 və ya 11, layihə üçün təxminən 25 GB boş yer (Unr
 - Maşınlar: CC BY 4.0, müəlliflər `Generator/Assets/StreamingAssets/VehicleCredits.txt` faylındadır. İnsanlar: Microsoft Rocketbox (MIT).
 - `Generator/Tools/vendor`: meshoptimizer (MIT), Earcut (ISC).
 
-Layihənin öz koduna lisenziya verilməyib, bütün hüquqlar qorunur.
+**Layihənin özü: © 2026 Fransizko, bütün hüquqlar qorunur.** Koda baxmaq olar, amma onu yazılı icazəsiz köçürmək, başqa layihədə istifadə etmək, yaymaq və satmaq qadağandır. Tam mətn: [LICENSE](LICENSE).
