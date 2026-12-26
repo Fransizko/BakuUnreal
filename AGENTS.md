@@ -4,8 +4,6 @@ Layihə: **BakuUnreal**, Unreal Engine 5.9 ilə Bakının açıq dünyası.
 
 **Dil: GitHub-da hər şey Azərbaycan dilində yazılır.** Buraya sənədlər, commit-lər, Pull Request-lər, müzakirə və oyundakı mətnlər daxildir. Kodda dəyişən və funksiya adları ingiliscə qalır.
 
-**İş bölgüsü və tapşırıqlar: [ISLER.md](ISLER.md).** İşə başlamazdan əvvəl oxuyun, yalnız öz fayllarınıza toxunun.
-
 ## 1. Əsas qaydalar
 
 1. Bir agent = bir tapşırıq = bir branch = bir iş qovluğu. `main`-ə dəyişiklik Pull Request ilə gedir.
