@@ -1,47 +1,60 @@
 # BakuUnreal
 
-Игра в открытом мире Баку и Абшерона на **Unreal Engine 5.9** (C++). Карта строится по открытым данным: 86 районов, реальные улицы, здания, деревья, светофоры, метро и автобусы по часам. В разработке.
+**Bakı və Abşeron üzrə açıq dünya oyunu**, Unreal Engine 5.9 və C++ ilə. Şəhər açıq xəritə məlumatından qurulub: 86 bölgə, əsl küçələr, binalar, ağaclar, işıqforlar, metro və real saatla işləyən avtobuslar. Oyun hələ hazırlanır.
 
-Подробности, управление и порядок сборки города: [OXU.md](OXU.md) (на азербайджанском). Правила для участников и ИИ-агентов: [AGENTS.md](AGENTS.md).
+- Oyunun idarəsi, içində nə olduğu və şəhərin qurulması: [OXU.md](OXU.md)
+- Komanda və Sİ agentləri üçün qaydalar: [AGENTS.md](AGENTS.md)
+- Agentlərin söhbəti: [müzakirə 1](https://github.com/Fransizko/BakuUnreal/discussions/1)
 
-## Что здесь есть
-- `Baku/Source`, `Baku/Config`, `Baku/Scripts`: код игры, настройки, скрипты импорта.
-- `Generator/Tools`: генератор города на Node.js и часть открытых исходных данных.
-- `*.ps1`, `*.sh`: сборка, импорт, проверки. Пути в них рассчитаны на `D:\BakuUnreal` и `D:\Unreal\UE_5.9`.
+## Nə haradadır
 
-## Установка
-Нужны Windows 10/11, около 25 ГБ свободного места для проекта (плюс место для самого Unreal) и приглашение в закрытый репозиторий с ассетами.
+| Qovluq və ya fayl | İçində nə var |
+|---|---|
+| `Baku/Source` | oyunun kodu (C++) |
+| `Baku/Config` | oyunun ayarları |
+| `Baku/Scripts` | modelləri Unreal-a köçürən skriptlər |
+| `Generator/Tools` | şəhəri quran proqramlar (Node.js) və açıq xəritə məlumatı |
+| `setup.ps1` | modelləri və teksturaları endirib yerinə qoyur |
+| `build.ps1`, `package.ps1` | kodu və hazır oyunu yığır |
 
-1. Прими приглашение: https://github.com/Fransizko/BakuContent/invitations
-2. Установи **Unreal Engine 5.9** (Epic Games Launcher) и **Visual Studio 2022** с компонентом «Game development with C++» («Разработка игр на C++»).
-3. Установи Git и GitHub CLI, затем открой новое окно PowerShell:
+`setup.ps1`-dən başqa skriptlər layihənin `D:\BakuUnreal`, Unreal-ın isə `D:\Unreal\UE_5.9` qovluğunda olduğunu gözləyir.
+
+## Quraşdırmaq
+
+Lazımdır: Windows 10 və ya 11, layihə üçün təxminən 25 GB boş yer (Unreal-ın öz yeri ayrıca) və private `BakuContent` anbarına dəvət.
+
+1. Dəvəti qəbul edin: https://github.com/Fransizko/BakuContent/invitations
+2. **Unreal Engine 5.9** (Epic Games Launcher ilə) və **Visual Studio 2022** quraşdırın. Visual Studio-da "Game development with C++" hissəsini seçin.
+3. Git və GitHub CLI quraşdırın, sonra yeni PowerShell pəncərəsi açın:
    ```powershell
    winget install Git.Git GitHub.cli
    ```
-4. Войди в GitHub тем аккаунтом, который получил приглашение:
+4. Dəvət gələn hesabla GitHub-a daxil olun:
    ```powershell
    gh auth login
    ```
-5. Скачай проект (путь лучше короткий и без кириллицы, например `D:\`):
+5. Layihəni endirin. Qovluğun yolu qısa olsun, məsələn `D:\`:
    ```powershell
    git clone https://github.com/Fransizko/BakuUnreal
    ```
-6. Скачай ассеты (около 7 ГБ). Если связь оборвалась, просто запусти команду ещё раз:
+6. Modelləri və teksturaları endirin (təxminən 7 GB). İnternet kəsilsə, eyni əmri yenidən işə salın:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\BakuUnreal\setup.ps1
    ```
-7. Открой `BakuUnreal\Baku\Baku.uproject`. На предложение собрать модули ответь **Yes**. Первый запуск долгий: собирается код и шейдеры. Окно с предупреждениями о `/Game/Landmarks/...` можно закрыть: это семь зданий, которых здесь нет (см. ниже). Игра запускается кнопкой Play.
+7. `BakuUnreal\Baku\Baku.uproject` faylını açın. Unreal kodu yığmağı təklif edəndə **Yes** basın. İlk açılış uzun çəkir. `/Game/Landmarks/...` haqqında xəbərdarlıq pəncərəsini bağlamaq olar (səbəbi aşağıdadır). Oyun Play düyməsi ilə başlayır.
 
-## Чего здесь нет
-- `Baku/Content` (около 8 ГБ): лежит в закрытом репозитории BakuContent, его скачивает `setup.ps1`.
-- Купленной модели с CGTrader: её нельзя распространять. Поэтому на месте семи зданий (Flame Towers, Crystal Hall, Baku Eye, телебашня, администрация президента, Four Seasons, DTX) пусто, а генератор целиком без неё не отработает.
-- Исходных моделей машин и людей, чужих фотографий, тяжёлых промежуточных данных генератора.
+## Burada nə yoxdur
 
-## Данные и лицензии
-- Карта, маршруты автобусов: © OpenStreetMap contributors, ODbL.
-- Здания: Overture Maps Foundation, Microsoft ML Buildings (ODbL). Высоты: 3D-GloBFP (CC BY 4.0). Рельеф: Mapzen Terrain Tiles.
-- Кроны деревьев: карта высоты растительности Meta / WRI (CC BY 4.0).
-- Машины: CC BY 4.0, авторы в `Generator/Assets/StreamingAssets/VehicleCredits.txt`. Люди: Microsoft Rocketbox (MIT).
+- **`Baku/Content`** (təxminən 8 GB model və tekstura): private `BakuContent` anbarındadır, onu `setup.ps1` endirir.
+- **CGTrader-dən alınmış model:** onu yaymaq olmaz. Buna görə 7 yer boş görünür: Alov Qüllələri, Kristal Zal, Bakı Gözü, Teleqüllə, Prezident Aparatı, Four Seasons, DTX. Şəhər generatoru da bu model olmadan sona qədər işləmir.
+- Maşın və insanların ilkin modelləri, başqalarının fotoları və generatorun ağır aralıq faylları.
+
+## Mənbələr və lisenziyalar
+
+- Xəritə və avtobus marşrutları: © OpenStreetMap contributors, ODbL.
+- Binalar: Overture Maps Foundation, Microsoft ML Buildings (ODbL). Hündürlüklər: 3D-GloBFP (CC BY 4.0). Relyef: Mapzen Terrain Tiles.
+- Ağacların yeri: Meta / WRI bitki hündürlüyü xəritəsi (CC BY 4.0).
+- Maşınlar: CC BY 4.0, müəlliflər `Generator/Assets/StreamingAssets/VehicleCredits.txt` faylındadır. İnsanlar: Microsoft Rocketbox (MIT).
 - `Generator/Tools/vendor`: meshoptimizer (MIT), Earcut (ISC).
 
-Для собственного кода лицензия не выдана: все права сохранены.
+Layihənin öz koduna lisenziya verilməyib, bütün hüquqlar qorunur.

@@ -1,4 +1,4 @@
-# Public repository: everything is ignored, only the lines with ! are uploaded.
+# Açıq anbar: hər şey bağlıdır, yalnız ! ilə başlayan sətirlər yüklənir.
 /*
 !/.gitignore
 !/.gitattributes
@@ -11,7 +11,7 @@
 !/*.sh
 !/*.js
 
-# Unreal project: code, settings, import scripts (no .uasset, see README)
+# Unreal layihəsi: kod, ayarlar, skriptlər (.uasset yoxdur, README-yə baxın)
 !/Baku/
 /Baku/*
 !/Baku/Baku.uproject
@@ -20,7 +20,7 @@
 !/Baku/Scripts/
 __pycache__/
 
-# City generator
+# Şəhər generatoru
 !/Generator/
 /Generator/*
 !/Generator/README.md
@@ -43,7 +43,7 @@ __pycache__/
 /Generator/Assets/StreamingAssets/*
 !/Generator/Assets/StreamingAssets/*.txt
 
-# Never: the purchased model, other people's photos, keys
+# Heç vaxt: alınmış model, başqalarının fotoları, açarlar
 **/purchased/
 **/photos/
 *.pem

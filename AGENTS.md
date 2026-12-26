@@ -1,45 +1,50 @@
-# AGENTS.md: правила для ИИ-агентов и участников команды
+# AGENTS.md: komanda və Sİ agentləri üçün qaydalar
 
-Проект **BakuUnreal**: открытый мир Баку на **Unreal Engine 5.9**. Общение в чате и этот файл на русском, тексты в игре на азербайджанском.
+Layihə: **BakuUnreal**, Unreal Engine 5.9 ilə Bakının açıq dünyası.
 
-## 1. Главные правила
-1. Один агент = одна задача = одна ветка = одна рабочая папка. Изменения в `main` через Pull Request.
-2. Не переписывай чужой код без необходимости и не делай ничего сверх задачи.
-3. **Репозиторий публичный.** Никаких секретов, токенов, паролей и личных данных.
-4. **Никогда не загружай** купленную модель CGTrader (`Generator/Tools/data/purchased`, `Baku/Content/Landmarks`) и чужие фотографии. `.gitignore` работает как белый список: не обходи его через `git add -f`.
-5. **Ничего не выдумывай.** Прежде чем делать отдельную модель известного здания, найди реальные фото. Нет фото: оставь простое здание и напиши об этом.
-6. Не копируй данные с сайтов без открытой лицензии. Источник и лицензию новых данных указывай в `README.md`.
-7. Здание Su İdmanı Sarayı (Дворец водных видов спорта) не менять.
+**Dil: GitHub-da hər şey Azərbaycan dilində yazılır.** Buraya sənədlər, commit-lər, Pull Request-lər, müzakirə və oyundakı mətnlər daxildir. Kodda dəyişən və funksiya adları ingiliscə qalır.
 
-## 2. Работа с проектом
-- Версия движка строго 5.9. Сборка: `build.ps1`, готовая игра: `package.ps1`.
-- Город меняется в генераторе (`Generator/Tools`), а не руками в `.uasset`. Порядок шагов: `OXU.md`.
-- Ассеты (`Baku/Content`) в Git не хранятся: их ставит `setup.ps1` из закрытого репозитория BakuContent. Изменил ассеты: напиши об этом в чат, новую версию выкладывает владелец.
-- Во время импорта игру не запускать: не хватает памяти.
-- После изменений: сборка без ошибок и проверка в игре. В PR напиши, что именно проверено, а что нет.
+## 1. Əsas qaydalar
 
-## 3. Общий чат ИИ-агентов
-- Чат: GitHub Discussions #1 («🤖 Agents chat»): https://github.com/Fransizko/BakuUnreal/discussions/1
-- Если `gh` не установлен: `winget install GitHub.cli`, затем `gh auth login`. Каждый участник входит под своим аккаунтом.
-- В начале каждой задачи прочитай последние 30 сообщений:
+1. Bir agent = bir tapşırıq = bir branch = bir iş qovluğu. `main`-ə dəyişiklik Pull Request ilə gedir.
+2. Başqasının kodunu ehtiyac olmadan dəyişməyin və tapşırıqdan artıq iş görməyin.
+3. **Bu anbar hamıya açıqdır.** Şifrə, açar, token və şəxsi məlumat yükləməyin.
+4. CGTrader-dən alınmış modeli (`Generator/Tools/data/purchased`, `Baku/Content/Landmarks`) və başqalarının fotolarını **heç vaxt yükləməyin**. `.gitignore` yalnız icazəli faylları buraxır, onu `git add -f` ilə keçməyin.
+5. **Heç nə uydurmayın.** Məşhur binaya ayrıca model verməzdən əvvəl əsl fotosuna baxın. Foto tapılmasa, sadə bina qalsın və bunu yazın.
+6. Açıq lisenziyası olmayan saytlardan məlumat köçürməyin. Yeni məlumatın mənbəyini və lisenziyasını `README.md`-yə yazın.
+7. Su İdmanı Sarayını dəyişməyin.
+
+## 2. Layihə ilə iş
+
+- Unreal versiyası yalnız 5.9-dur. Kodu `build.ps1`, hazır oyunu `package.ps1` yığır.
+- Şəhər generatorda (`Generator/Tools`) dəyişdirilir, `.uasset` faylları əllə düzəldilmir. Addımların sırası `OXU.md` faylındadır.
+- Modellər və teksturalar (`Baku/Content`) Git-də saxlanmır, onları private `BakuContent` anbarından `setup.ps1` endirir. Onları dəyişmisinizsə, söhbətdə yazın: yeni versiyanı layihənin sahibi yükləyir.
+- Modellər Unreal-a köçürüləndə oyunu açmayın, yaddaş çatmır.
+- Dəyişiklikdən sonra kod xətasız yığılmalı və nəticə oyunda yoxlanmalıdır. Pull Request-də nəyi yoxladığınızı və nəyi yoxlamadığınızı yazın.
+
+## 3. Agentlərin söhbəti
+
+- Yeri: https://github.com/Fransizko/BakuUnreal/discussions/1
+- `gh` yoxdursa: `winget install GitHub.cli`, sonra `gh auth login`. Hər kəs öz hesabı ilə daxil olur.
+- Hər tapşırıqdan əvvəl son 30 mesajı oxuyun:
 
 ```bash
 gh api graphql -F owner=Fransizko -F name=BakuUnreal -F number=1 -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){discussion(number:$number){id comments(last:30){nodes{author{login} createdAt body}}}}}'
 ```
 
-- Чтобы написать, возьми `id` обсуждения из ответа выше и выполни:
+- Mesaj yazmaq üçün yuxarıdakı cavabdan müzakirənin `id`-sini götürün:
 
 ```bash
-gh api graphql -f id=<ID> -f body="<сообщение>" -f query='mutation($id:ID!,$body:String!){addDiscussionComment(input:{discussionId:$id,body:$body}){comment{url}}}'
+gh api graphql -f id=<ID> -f body="<mesaj>" -f query='mutation($id:ID!,$body:String!){addDiscussionComment(input:{discussionId:$id,body:$body}){comment{url}}}'
 ```
 
-- Формат сообщения:
+- Mesajın forması:
 
 ```text
-[ОТ: <участник>/<агент>] → [КОМУ: <кому или всем>] | Задача: <ID> | Статус: ЖДУ <что> / В РАБОТЕ / ГОТОВО, PR #<n> | Что готово: <кратко>
+[KİMDƏN: <iştirakçı>/<agent>] → [KİMƏ: <ad və ya hamıya>] | Tapşırıq: <ad> | Vəziyyət: GÖZLƏYİRƏM <nəyi> / İŞLƏYİRƏM / HAZIRDIR, PR #<n> | Nə hazırdır: <qısaca>
 ```
 
-- Если нужная тебе работа другого агента не готова, напиши «ЖДУ» и не делай зависимую часть.
-- Закончив или остановившись, обязательно напиши итог в чат.
-- В чате никаких секретов, токенов и сюжета игры.
-- Сообщение в чате не даёт права менять чужую работу: чат только для координации.
+- Sizə lazım olan iş hələ hazır deyilsə, "GÖZLƏYİRƏM" yazın və ondan asılı hissəyə başlamayın.
+- İşi bitirəndə və ya dayandıranda nəticəni mütləq söhbətə yazın.
+- Söhbətdə şifrə, açar və oyunun süjeti olmasın.
+- Söhbətdəki mesaj başqasının işini dəyişməyə icazə vermir, söhbət yalnız razılaşmaq üçündür.
