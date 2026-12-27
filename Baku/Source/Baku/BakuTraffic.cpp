@@ -162,7 +162,7 @@ static bool Meet(const FVector& PA, const FVector& NA, double LA, double WA, con
 }
 ABakuCar* ABakuTraffic::Free(int32 Model, const FLinearColor& Color, const FVector& Foot, const FQuat& Rot, const FVector& Velocity)
 {
-	const FTransform T(Rot, Foot + Rot.GetUpVector() * (ABakuCar::Middle(Model) + 1)); auto* C = GetWorld()->SpawnActorDeferred<ABakuCar>(ABakuCar::StaticClass(), T, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn); if (!C) return nullptr; C->FinishSpawning(T); C->Setup(Model, Color); C->Roll(Velocity); Loose.Add(C); Others.Add(C); Woken++; return C;
+	const FTransform T(ABakuCar::Stand(Rot), Foot + Rot.GetUpVector() * (ABakuCar::Middle(Model) + 1)); auto* C = GetWorld()->SpawnActorDeferred<ABakuCar>(ABakuCar::StaticClass(), T, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn); if (!C) return nullptr; C->FinishSpawning(T); C->Setup(Model, Color); C->Roll(Velocity); Loose.Add(C); Others.Add(C); Woken++; return C;
 }
 // A street car is only a picture on rails with a wall-like box. Just before the player (or a car already hit) reaches it, it becomes a real car with its own weight.
 void ABakuTraffic::Wake()
