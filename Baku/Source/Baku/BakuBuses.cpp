@@ -1,6 +1,7 @@
 #include "BakuBuses.h"
 #include "Async/Async.h"
 #include "BakuCar.h"
+#include "Misc/App.h"
 #include "BakuCity.h"
 #include "BakuGuide.h"
 #include "BakuMetro.h"
@@ -63,7 +64,7 @@ double ABakuBuses::Along(const FLine& L, double T, bool& bStop)
 FVector2f ABakuBuses::PointAt(const FLine& L, double S) { S = FMath::Clamp(S, 0., (double)L.Length); const int32 I = FMath::Clamp(Algo::UpperBound(L.C, (float)S), 1, L.C.Num() - 1); const float D = FMath::Max(.01f, L.C[I] - L.C[I - 1]); return FMath::Lerp(L.P[I - 1], L.P[I], ((float)S - L.C[I - 1]) / D); }
 UTextureRenderTarget2D* ABakuBuses::Sign(const FString& Text, int32 W, int32 H)
 {
-	auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, W, H, RTF_RGBA8, FLinearColor(.004f, .004f, .004f), false); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(W, H), FLinearColor(.004f, .004f, .004f)); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B);
+	auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, W, H, RTF_RGBA8, FLinearColor(.004f, .004f, .004f), false); if (!FApp::CanEverRender()) return T; UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(W, H), FLinearColor(.004f, .004f, .004f)); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B);
 	const int32 Px = FMath::FloorToInt(FMath::Min(H * .74f, W * .96f / FMath::Max(1, Text.Len()) / .56f)); FCanvasTextItem I(FVector2D(W / 2, H / 2), FText::FromString(Text), ABakuGuide::Letters(true, Px * .8f), FLinearColor(1, .5f, .04f)); I.bCentreX = I.bCentreY = true; C->DrawItem(I); UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
 }
 void ABakuBuses::Dress(FBus& B)
