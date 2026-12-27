@@ -1,5 +1,9 @@
 #include "BakuCarTest.h"
 #include "BakuCar.h"
+#include "BakuBuses.h"
+#include "BakuHUD.h"
+#include "BakuTraffic.h"
+#include "Camera/CameraActor.h"
 #include "UnrealClient.h"
 #include "Kismet/GameplayStatics.h"
 #include "BakuCity.h"
@@ -55,6 +59,18 @@ void ABakuCarTest::Tick(float Delta)
 	}
 }
 
+// -BakuStreetShots: küçə maşınlarını arxadan və yandan çəkir: dönmə işığı, əyləc, dönmə, avtobus zolağı
+void ABakuStreetShots::Tick(float Delta)
+{
+	Super::Tick(Delta); auto* PC = GetWorld()->GetFirstPlayerController(); if (!PC || !PC->GetPawn()) return; T += Delta;
+	if (!Cam) { FString At, X, Z; FVector P(457, 25, 1330); if (FParse::Value(FCommandLine::Get(), TEXT("DriveAt="), At, false) && At.Split(TEXT("_"), &X, &Z)) P = FVector(FCString::Atod(*X), 25, FCString::Atod(*Z)); PC->GetPawn()->SetActorHiddenInGame(true); Cam = GetWorld()->SpawnActor<ACameraActor>(Baku::ToWorld(P.X, P.Y, P.Z), FRotator(-35, 0, 0)); PC->SetViewTarget(Cam); return; }
+	if (T < 16) return; Wait -= Delta; if (bAsked) { if (Wait < 0) { bAsked = false; if (++K >= 11) { FPlatformMisc::RequestExit(false); SetActorTickEnabled(false); } } return; }
+	if (K >= 8) { auto* H = PC->GetHUD<ABakuHUD>(); if (!H) return; if (!H->bMap) { H->Open(true); } H->Look(K == 8 ? Baku::ToWorld(457, 0, 1330) : Baku::ToWorld(44000, 0, 27000), K == 8 ? 2400 : K == 9 ? 7000 : 9e5f); if (Wait > -.5f) return; FScreenshotRequest::RequestScreenshot(Baku::Shots() / FString::Printf(TEXT("k_%d.png"), K + 1), true, false); bAsked = true; Wait = 1; return; }
+	auto* Tr = Cast<ABakuTraffic>(UGameplayStatics::GetActorOfClass(this, ABakuTraffic::StaticClass())); if (!Tr) return; FTransform W; const int32 Kind = K % 4; bool bOk = false;
+	if (Kind == 3) { double BD = 6e8; for (const FVector& B : ABakuBuses::Where) { const double Q = FVector::DistSquared2D(B, Cam->GetActorLocation()); if (Q < BD) { BD = Q; W = FTransform(B + FVector(0, 0, 60)); bOk = true; } } } else bOk = Tr->Example(Kind, W);
+	if (!bOk && T < 70) return; const FVector F = Kind == 3 ? FVector(1, 0, 0) : W.GetRotation().GetRightVector(), S = FVector(-F.Y, F.X, 0), P = W.GetLocation(), Eye = Kind == 3 ? P + FVector(1100, 900, 900) : P - F * 520 + S * (K < 4 ? -230 : 260) + FVector(0, 0, 210); Cam->SetActorLocationAndRotation(Eye, (P + F * 90 + FVector(0, 0, 60) - Eye).Rotation());
+	FScreenshotRequest::RequestScreenshot(Baku::Shots() / FString::Printf(TEXT("k_%d.png"), K + 1), false, false); bAsked = true; Wait = 1.6f;
+}
 void ABakuStartTest::Tick(float Delta)
 {
 	Super::Tick(Delta); auto* Car = Cast<ABakuCar>(UGameplayStatics::GetPlayerPawn(this, 0)); T += Delta; if (Step > 0) { Sum += Delta; Frames++; } auto Shot = [](const TCHAR* N) { FScreenshotRequest::RequestScreenshot(Baku::Shots() / N, true, false); };

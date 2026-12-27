@@ -19,6 +19,16 @@ private:
 
 /** Oyunun başlanğıcını yoxlayır: -BakuStartTest. Maşındamı başlayır, yerə düz oturubmu, qaz veriləndə gedirmi. */
 UCLASS()
+class ABakuStreetShots : public AActor
+{
+	GENERATED_BODY()
+public:
+	ABakuStreetShots() { PrimaryActorTick.bCanEverTick = true; }
+	virtual void Tick(float Delta) override;
+private:
+	float T = 0, Wait = 0; int32 K = 0; bool bAsked = false; UPROPERTY() TObjectPtr<class ACameraActor> Cam;
+};
+UCLASS()
 class ABakuStartTest : public AActor
 {
 	GENERATED_BODY()

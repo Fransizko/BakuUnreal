@@ -28,15 +28,21 @@ public:
 	int32 LooseCars() const { return Loose.Num(); } int32 Woken = 0;
 	/** Cars parked along the streets of one block, called by ABakuWorld when the block has come or goes. */
 	void ParkBlock(int32 Block); void ClearBlock(int32 Block);
-	UPROPERTY(EditAnywhere, Category = "Baku") int32 Count = 60;
+	UPROPERTY(EditAnywhere, Category = "Baku") int32 Count = 105;
+	/** Hər yolayrıcının yarı eni, m (küçənin ortasındakı nöqtələrdə 0). */
+	static TArray<float> NodeHalf;
+	/** Şəkil sınağı üçün nümunə maşın: 0 dönmə işığı yanan, 1 əyləc edən, 2 dönən. */
+	bool Example(int32 Kind, FTransform& Where) const;
 private:
-	struct FMover { int32 Model = 0, Edge = -1, Lane = 0, Index = 0; bool bIn = false; float BrakeTime = 0, Zeal = .5f /* 0 sakit, 1 tələsən sürücü */, Rate = 0 /* dönmə, rad/s */, Push = 0 /* sürətlənmə, m/s2 */; int32 Then = -1 /* növbəti küçə */; float Speed = 0, Cruise = 10, Spin = 0, Blocked = 0, Retry = 0; FLinearColor Color = FLinearColor::White; FVector Pos = FVector(0, 0, -1e6); FQuat Rot = FQuat::Identity; FVector Up = FVector::UpVector; double Road = 1e9; };
+	struct FMover { int32 Model = 0, Edge = -1, Lane = 0, Index = 0; bool bIn = false; float BrakeTime = 0, Zeal = .5f /* 0 sakit, 1 tələsən sürücü */, Rate = 0 /* dönmə, rad/s */, Push = 0 /* sürətlənmə, m/s2 */; TArray<int32, TInlineAllocator<8>> Route /* qarşıdakı küçələr */; int32 Turn = 0 /* -1 sola, 1 sağa dönəcək */, Signal = 0 /* yanan dönmə işığı */; float Nod = 0, NodV = 0, Lean = 0, LeanV = 0 /* kuzovun yay üstündə hərəkəti */; float Speed = 0, Cruise = 10, Spin = 0, Blocked = 0, Retry = 0; FLinearColor Color = FLinearColor::White; FVector Pos = FVector(0, 0, -1e6); FQuat Rot = FQuat::Identity; FVector Up = FVector::UpVector, Soft = FVector::UpVector; double Road = 1e9; };
 	struct FSlot { FVector Pos; FQuat Rot; int32 Model, Index; FLinearColor Color; bool bTaken = false; };
 	struct FSet { TObjectPtr<class UInstancedStaticMeshComponent> Body, Wheel; int32 Num = 0; TArray<FTransform> WasBody, WasWheel; };
 	struct FParked { TArray<FSlot> Slots; TArray<FSet> Sets; };
 	TArray<FMover> Cars; TMap<int32, FParked> Parked; TSet<uint32> Gone; TArray<float> Trim; TArray<FSet> Moves; TArray<int32> Shown; FIntPoint ShownAt = FIntPoint(MAX_int32, 0); FRandomStream Dice;
 	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> Keep; UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> Boxes; UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> ParkBoxes; UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Lamps;
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> BrakeBars;
+    /** Hər maşına 6 işıq: iki arxa, dörd dönmə. */
+    UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Glow; TArray<TPair<FVector, FVector>> LampAt; TArray<FTransform> GlowNow, GlowWas; void Shine(int32 I, const FTransform& T, bool bBrake);
     TArray<FVector> RearGlass;
 	UPROPERTY() TArray<TObjectPtr<class ABakuCar>> Loose; TArray<TWeakObjectPtr<class ABakuCar>> Others; float NextOthers = 0; void Wake(); void Report(float Dt); class ABakuCar* Free(int32 Model, const FLinearColor& Color, const FVector& Foot, const FQuat& Rot, const FVector& Velocity);
 	float NextBoxes = 0; TArray<int32> LampState;

@@ -2,6 +2,7 @@
 #include "BakuCity.h"
 #include "BakuBuses.h"
 #include "BakuDrive.h"
+#include "BakuLanes.h"
 #include "BakuTraffic.h"
 #include "BakuWalker.h"
 #include "BakuHUD.h"
@@ -99,6 +100,10 @@ void ABakuCar::Force(float Dt)
 	// irəli və geri: əks pedal əvvəl əyləcdir, maşın dayanandan sonra istiqaməti dəyişir
 	float Go = 0, Halt = 0; if (bLoose && !bDriven) Halt = .42f; else if (FMath::Abs(Pedal) > .02f) { if (Pedal > 0) { if (Speed < -.6f) Halt = Pedal; else { Go = Pedal; if (Gear < 1) Gear = 1; } } else { if (Speed > .6f) Halt = -Pedal; else { Gear = 0; Go = -Pedal * FMath::Clamp(1.2f - V / 11, 0.f, 1.f); } } } else if (V < .8f || !bDriven) Halt = 1;
 	Gearbox(Dt); Move->Drive(Go, Halt, Wheel, Hand > .5f, Gear ? Gear : -1);
+	{
+		const float Fore = FMath::Clamp((Speed - WasSpeed) / FMath::Max(Dt, .004f), -14.f, 10.f), Across = FMath::Clamp(Speed * (float)FVector::DotProduct(Spinning, Up), -14.f, 14.f); WasSpeed = Speed; PushF = FMath::FInterpTo(PushF, Fore, Dt, 8); PushA = FMath::FInterpTo(PushA, Across, Dt, 8);
+		NodV += (90 * (PushF * .17f - Nod) - 7 * NodV) * Dt; Nod += NodV * Dt; BankV += (90 * (PushA * .24f - Bank) - 7 * BankV) * Dt; Bank += BankV * Dt; Body->SetRelativeRotation(FQuat(FRotator(0, -90, 0)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(FMath::Clamp(Nod, -2.5f, 2.f))) * FQuat(FVector::RightVector, FMath::DegreesToRadians(FMath::Clamp(Bank, -3.5f, 3.5f))));
+	}
 	const int32 Touch = Move->Touching(); Sliding = FMath::FInterpTo(Sliding, Move->Sliding(), Dt, 9);
 	for (int32 I = 0; I < 4 && I < Move->Wheels.Num(); I++) if (const auto* W = Move->Wheels[I].Get())
 	{
@@ -141,7 +146,7 @@ void ABakuCar::Flip()
 		const auto& E = C.Edges[I]; if (E.W < 5) continue; const FVector A = C.Nodes[E.A], B = C.Nodes[E.B]; const double Long = FVector::Dist2D(A, B); if (Long < 300) continue; const FVector D = (B - A).GetSafeNormal(), Foot = FMath::ClosestPointOnSegment(P, A, B); const double At = FVector::Dist2D(A, Foot);
 		for (int32 S = -8; S <= 8; S++)
 		{
-			const double U = At + S * 650; if (U < 0 || U > Long) continue; const FVector Q = A + (B - A) * (U / Long) + FVector(-D.Y, D.X, 0) * FMath::Min(E.W * 22.f, 300.f); const double Cost = FVector::Dist(P, Q) + (FVector::DotProduct(D, Nose()) < 0 ? 400 : 0); if (Cost >= Best || Cost > 14000) continue;
+			const double U = At + S * 650; if (U < 0 || U > Long) continue; const FVector Q = A + (B - A) * (U / Long) + FVector(-D.Y, D.X, 0) * (ABakuLanes::Bus(I) ? ABakuLanes::Offset(I, 0) * 100 : FMath::Min(E.W * 22.f, 300.f)); const double Cost = FVector::Dist(P, Q) + (FVector::DotProduct(D, Nose()) < 0 ? 400 : 0); if (Cost >= Best || Cost > 14000) continue;
 			bool bFree = true; for (const auto& O : Near) if (FVector::DistSquared2D(O.Key, Q) < FMath::Square(O.Value + Mine)) { bFree = false; break; } if (bFree) { Best = Cost; To = Q + FVector(0, 0, Middle(ModelIndex) + 30); Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
 		}
 	}

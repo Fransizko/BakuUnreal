@@ -36,6 +36,14 @@ Oynamaq: `Oyna.bat` (hazır oyunu açır: `Oyun\Windows\Baku.exe`).
 Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D:\...`) yazmayın. Unreal başqa yerdədirsə: `$env:BAKU_UE`. Blender üçün (`autos.sh`): `BLENDER`.
 `Generator` qovluğu Unity layihəsinin nüsxəsidir. `D:\BakuGame` dəyişmir.
 
+## Avtobus zolaqları və küçə hərəkəti
+
+- Zolaqların yeri realdır: OpenStreetMap-də `lanes:bus`, `busway`, `bus:lanes` yazıları. `node --max-old-space-size=6000 Generator/Tools/busLanes.cjs` onları `BakuData/busLanes.json` faylına yazır (45 km). `world.js`-dən sonra yenidən işlədin.
+- `BakuLanes.*`: zolağın çəkilməsi (Füzuli küçəsinin fotosuna görə: ağ bütöv xətt, BUS yazısı) və hər zolağın yeri (`Offset`). Maşınlar `Lane` 0-dan sola, avtobuslar `Lane` -1.
+- Küçələrin istiqaməti xəritədəndir, 621 min hissə OSM ilə tutuşdurulub, uyğunsuzluq yoxdur.
+- `CarLamps.inl`: arxa və ön işıqların yeri maşın modellərindən götürülüb.
+- Yoxlama: `drive.ps1 -extra "-nullrhi -BakuTrafficLog -DriveAt=457_1330 -BakuClock=12:00"`: orta sürət, sərt dönmə, avtobus zolağına girən maşınların payı.
+
 ## Maşın sürüşü (Chaos Vehicles)
 
 - `BakuDrive.*`: mühərrik, ötürücü, asqı, təkər tutuşu. Ölçülər modeldən gəlir (`BakuData/cars.json`: kütlə, güc, təkər, oxlar). Çəkən ox və ABS olmayan köhnə maşınlar faylın əvvəlindəki siyahılardadır.

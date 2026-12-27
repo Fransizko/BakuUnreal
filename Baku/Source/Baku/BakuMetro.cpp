@@ -1,4 +1,5 @@
 #include "BakuMetro.h"
+#include "Misc/App.h"
 #include "BakuCity.h"
 #include "BakuGuide.h"
 #include "BakuPeople.h"
@@ -74,7 +75,7 @@ FVector ABakuMetro::Home() const { return HallAt; }
 // ---- pictures with words
 UTextureRenderTarget2D* ABakuMetro::Board(const FString& Text, const FLinearColor& Back, int32 W, int32 H, bool bMetro)
 {
-	auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, W, H, RTF_RGBA8, Back, false); Keep.Add(T); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(W, H), Back); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B); float Left = 0; if (bMetro) { FCanvasTileItem R(FVector2D(H * .12, H * .12), FVector2D(H * .76, H * .76), FLinearColor(.75f, .02f, .02f)); C->DrawItem(R); FCanvasTextItem M(FVector2D(H * .5, H * .5), FText::FromString(TEXT("M")), ABakuGuide::Letters(true, H * .42f), FLinearColor::White); M.bCentreX = M.bCentreY = true; C->DrawItem(M); Left = H * .9f; }
+	auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, W, H, RTF_RGBA8, Back, false); if (!FApp::CanEverRender()) return T; Keep.Add(T); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(W, H), Back); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B); float Left = 0; if (bMetro) { FCanvasTileItem R(FVector2D(H * .12, H * .12), FVector2D(H * .76, H * .76), FLinearColor(.75f, .02f, .02f)); C->DrawItem(R); FCanvasTextItem M(FVector2D(H * .5, H * .5), FText::FromString(TEXT("M")), ABakuGuide::Letters(true, H * .42f), FLinearColor::White); M.bCentreX = M.bCentreY = true; C->DrawItem(M); Left = H * .9f; }
 	const float Room = W - Left - H * .3f; const int32 Px = FMath::FloorToInt(FMath::Min(H * .5f, Room / FMath::Max(1, Text.Len()) / .58f)); FCanvasTextItem I(FVector2D(Left + (W - Left) / 2, H / 2), FText::FromString(Text), ABakuGuide::Letters(true, Px * .85f), FLinearColor::White); I.bCentreX = I.bCentreY = true; C->DrawItem(I); UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
 }
 UTextureRenderTarget2D* ABakuMetro::NameBoard(int32 S) { if (auto* T = Boards.Find(S)) return *T; auto* T = Board(ABakuGuide::Get(this)->Stations[S].Name, FLinearColor(.006f, .035f, .2f), 1024, 128, true); Boards.Add(S, T); return T; }
