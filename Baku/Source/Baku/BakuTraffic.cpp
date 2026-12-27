@@ -35,7 +35,7 @@ ABakuTraffic::FSet ABakuTraffic::MakeSet(int32 Model, bool bParked)
 	FSet S; const FCarModel& M = City().Cars[Model];
 	for (int32 K = 0; K < 2; K++)
 	{
-		UInstancedStaticMeshComponent* C = bParked ? NewObject<UInstancedStaticMeshComponent>(this) : NewObject<UInstancedStaticMeshComponent>(this); C->SetMobility(bParked ? EComponentMobility::Static : EComponentMobility::Movable); C->SetupAttachment(RootComponent); C->SetStaticMesh(Mesh((K ? TEXT("Wheel_") : TEXT("Car_")) + M.Id)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->NumCustomDataFloats = 3; C->SetCullDistances(bParked ? 17000 : 40000, bParked ? 21000 : 48000); if (K) C->SetCastShadow(false); C->RegisterComponent(); if (!bParked) Keep.Add(C); (K ? S.Wheel : S.Body) = C;
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(RootComponent); C->SetStaticMesh(Mesh((K ? TEXT("Wheel_") : TEXT("Car_")) + M.Id)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->NumCustomDataFloats = 3; C->SetCullDistances(bParked ? 17000 : 40000, bParked ? 21000 : 48000); if (K) C->SetCastShadow(false); C->RegisterComponent(); if (!bParked) Keep.Add(C); (K ? S.Wheel : S.Body) = C;
 	}
 	return S;
 }
@@ -61,7 +61,26 @@ void ABakuTraffic::BeginPlay()
 	for (int32 I = 0; I < 36; I++) { auto* B = NewObject<UBoxComponent>(this); B->SetupAttachment(RootComponent); B->SetCollisionProfileName(TEXT("BlockAllDynamic")); B->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); B->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); B->RegisterComponent(); B->SetWorldLocation(FVector(0, 0, -5e5)); ParkBoxes.Add(B); }
 	Lamps = NewObject<UInstancedStaticMeshComponent>(this); Lamps->SetupAttachment(RootComponent); Lamps->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))); Lamps->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_BakuLight.M_BakuLight"))); Lamps->SetCollisionEnabled(ECollisionEnabled::NoCollision); Lamps->SetCastShadow(false); Lamps->NumCustomDataFloats = 3; Lamps->SetCullDistances(24000, 30000); Lamps->RegisterComponent();
 	if (C.Jets.Num()) { auto* J = NewObject<UHierarchicalInstancedStaticMeshComponent>(this); J->SetupAttachment(RootComponent); J->SetStaticMesh(Mesh(TEXT("Prop_jet"), TEXT("Props"))); J->SetCollisionEnabled(ECollisionEnabled::NoCollision); J->SetCastShadow(false); J->SetCullDistances(26000, 30000); J->RegisterComponent(); Keep.Add(J); for (const FVector4& Q : C.Jets) J->AddInstance(FTransform(FQuat(FVector::UpVector, Q.X), FVector(Q.X, Q.Y, Q.Z), FVector(FMath::Max(.5, Q.W * .42), FMath::Max(.5, Q.W * .42), Q.W)), true); }
-	for (int32 I = 0; I < Cars.Num(); I++) Spawn(I, 30);
+	// Əyləc işığı yalnız arxa şüşəsi ölçülən maşınlarda göstərilir.
+    static const TMap<FString,FVector> Mounts = {
+#include "CityBrake.inl"
+    };
+    for (const auto& Spec : C.Cars) RearGlass.Add(Mounts.FindRef(Spec.Id));
+    BrakeBars = NewObject<UInstancedStaticMeshComponent>(this);
+    BrakeBars->SetupAttachment(RootComponent);
+    BrakeBars->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+    BrakeBars->SetMaterial(0,Lamps->GetMaterial(0));
+    BrakeBars->SetCastShadow(false);
+    BrakeBars->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    BrakeBars->NumCustomDataFloats=3;
+    BrakeBars->SetCullDistances(8000,10000);
+    for (int32 I=0; I<Cars.Num(); ++I)
+    {
+        BrakeBars->AddInstance(Hidden,true);
+        BrakeBars->SetCustomData(I,{1.f,.018f,.009f});
+    }
+    BrakeBars->RegisterComponent();
+    for (int32 I = 0; I < Cars.Num(); I++) Spawn(I, 30);
 	UE_LOG(LogTemp, Display, TEXT("BAKU traffic: %d moving, %d signals"), Moving(), C.Signals.Num());
 }
 int32 ABakuTraffic::Moving() const { int32 N = 0; for (auto& C : Cars) N += C.Edge >= 0; return N; }
@@ -74,7 +93,34 @@ void ABakuTraffic::ParkBlock(int32 Block)
 	for (auto& Q : L)
 	{
 		const bool bLot = Q.P.Z > 50000; FHitResult H; if (!GetWorld()->LineTraceSingleByChannel(H, bLot ? Q.P : Q.P + FVector(0, 0, 500), Q.P - FVector(0, 0, bLot ? 61000 : 900), ECC_Visibility, Ask) || H.ImpactNormal.Z < .8f || (H.GetComponent() && H.GetComponent()->IsA(UInstancedStaticMeshComponent::StaticClass()))) continue;
-		const FIntPoint K(FMath::RoundToInt32(H.ImpactPoint.X / 320), FMath::RoundToInt32(H.ImpactPoint.Y / 320)); if (Used.Contains(K)) continue; if (!bLot) { FHitResult Up; if (GetWorld()->LineTraceSingleByChannel(Up, H.ImpactPoint + FVector(0, 0, 40), H.ImpactPoint + FVector(0, 0, 900), ECC_Visibility, Ask)) continue; } const FVector F = Heading(Q.Yaw); const FQuat Rot = FRotationMatrix::MakeFromZY(H.ImpactNormal, F).ToQuat();
+		const FIntPoint K(FMath::RoundToInt32(H.ImpactPoint.X / 320), FMath::RoundToInt32(H.ImpactPoint.Y / 320)); if (Used.Contains(K)) continue; if (!bLot) { FHitResult Up; if (GetWorld()->LineTraceSingleByChannel(Up, H.ImpactPoint + FVector(0, 0, 40), H.ImpactPoint + FVector(0, 0, 900), ECC_Visibility, Ask)) continue; } const FVector F = Heading(Q.Yaw); FQuat Rot = FRotationMatrix::MakeFromZY(H.ImpactNormal, F).ToQuat();
+        if (Baku::StreetZone(H.ImpactPoint))
+        {
+            // Dik küçədə dörd təkərin dayaq nöqtələrinə görə mailliyi hesabla.
+            const FVector Along=F.GetSafeNormal2D()*137., Across=FVector(-F.Y,F.X,0).GetSafeNormal2D()*76.;
+            FVector Corners[4];
+            bool Ok=true;
+            for (int J=0;J<4;++J)
+            {
+                const FVector At=H.ImpactPoint+((J&1)?Along:-Along)+((J&2)?Across:-Across);
+                FHitResult Hit;
+                if (!GetWorld()->LineTraceSingleByChannel(Hit,At+FVector(0,0,65),At-FVector(0,0,65),ECC_Visibility,Ask)
+                    || Hit.ImpactNormal.Z<.88) { Ok=false; break; }
+                Corners[J]=Hit.ImpactPoint;
+            }
+            if (!Ok) continue;
+            const FVector A=Corners[1]+Corners[3]-Corners[0]-Corners[2];
+            const FVector B=Corners[2]+Corners[3]-Corners[0]-Corners[1];
+            const FVector Normal=FVector::CrossProduct(A,B).GetSafeNormal();
+            if (Normal.Z<.985 || FMath::Abs(B.Z)>23.) continue;
+            const FVector Center=(Corners[0]+Corners[1]+Corners[2]+Corners[3])*.25;
+            if (FMath::Abs(Center.Z-H.ImpactPoint.Z)>8.) continue;
+            for (const FVector& Pt : Corners)
+                if (FMath::Abs(FVector::DotProduct(Pt-Center,Normal))>5.) Ok=false;
+            if (!Ok) continue;
+            H.ImpactPoint=Center;
+            Rot=FRotationMatrix::MakeFromZY(Normal,F).ToQuat();
+        }
 		if (GetWorld()->OverlapBlockingTestByChannel(H.ImpactPoint + FVector(0, 0, 125), Rot, ECC_Visibility, FCollisionShape::MakeBox(FVector(100, 235, 55)), Ask)) continue; Used.Add(K);
 		FSlot S; S.Pos = H.ImpactPoint + FVector(0, 0, 2); S.Rot = Rot; S.Model = Pick(false, 5.6f); S.Color = PaintFor(C.Cars[S.Model].Colors, Dice); if (Gone.Contains(NameOf(S.Pos))) continue; S.Index = Body[S.Model].Num(); const FTransform T(S.Rot, S.Pos); Body[S.Model].Add(T); WheelsOf(T, S.Model, 0, Wheel[S.Model]); Col[S.Model].Add(S.Color); Pk.Slots.Add(S);
 	}
@@ -103,7 +149,7 @@ bool ABakuTraffic::Spawn(int32 I, float Near)
 	{
 		const TArray<int32>* L = C.EdgeGrid.Find(FIntPoint(FMath::FloorToInt32(P.X / 6000) + FMath::RandRange(-7, 7), FMath::FloorToInt32(P.Y / 6000) + FMath::RandRange(-7, 7))); if (!L) continue; const int32 E = (*L)[FMath::RandHelper(L->Num())]; const FStreet& Q = C.Edges[E]; const FVector A = C.Nodes[Q.A], B = C.Nodes[Q.B]; if (FVector::Dist(A, B) < 1200 || (Len > 8 && Q.W < 6.4f)) continue;
 		M.Lane = Len > 8 ? 0 : FMath::RandHelper(4); const FVector At = LaneAt(E, FMath::Lerp(A, B, FMath::FRandRange(.1f, .8f)), M.Lane); const float D = FVector::Dist(At, P) / 100; if (D < Near || D > 420) continue; bool bFree = FVector::DistSquared(PC, At) > 1e6; for (int32 J = 0; J < Cars.Num() && bFree; J++) if (J != I && Cars[J].Edge >= 0 && FVector::DistSquared(Cars[J].Pos, At) < 1e6) bFree = false; if (!bFree) continue;
-		M.Edge = E; M.bIn = false; M.Blocked = 0; M.Cruise = FMath::Lerp(7.f, 15.f, FMath::Clamp((Q.W - 5) / 8, 0.f, 1.f)) * FMath::FRandRange(.85f, 1.15f); M.Speed = FMath::Min(M.Cruise, Q.Speed > 0 ? Q.Speed / 3.6f : 99) * .6f; M.Pos = At; M.Road = 1e9; M.Up = FVector::UpVector; M.Rot = Facing(B - A).Quaternion(); return true;
+		M.Edge = E; M.BrakeTime=0; M.bIn = false; M.Blocked = 0; M.Cruise = FMath::Lerp(7.f, 15.f, FMath::Clamp((Q.W - 5) / 8, 0.f, 1.f)) * FMath::FRandRange(.85f, 1.15f); M.Speed = FMath::Min(M.Cruise, Q.Speed > 0 ? Q.Speed / 3.6f : 99) * .6f; M.Pos = At; M.Road = 1e9; M.Up = FVector::UpVector; M.Rot = Facing(B - A).Quaternion(); return true;
 	}
 	M.Edge = -1; M.Pos = FVector(0, 0, -5e5); M.Retry = GetWorld()->GetTimeSeconds() + FMath::FRandRange(.3f, .8f); return false;
 }
@@ -166,12 +212,19 @@ void ABakuTraffic::Tick(float Delta)
 				M.Blocked = M.Speed < .3f ? M.Blocked + Dt : 0; if (M.Blocked > 14 && FVector::DistSquared(M.Pos, Me) > 9e6) { M.Blocked = 0; Spawn(I, 120); }
 				else
 				{
-					M.Speed = FMath::FInterpConstantTo(M.Speed, Want, Dt, Want < M.Speed ? 11 : 3); Fwd.Z = 0; Fwd.Normalize(); const float A = FMath::Atan2(Fwd.X * To.Y - Fwd.Y * To.X, Fwd.X * To.X + Fwd.Y * To.Y), Max = FMath::Max(.35f, M.Speed * .24f) * Dt; const FVector H = FQuat(FVector::UpVector, FMath::Clamp(A, -Max, Max)).RotateVector(Fwd); M.Pos += H * M.Speed * Dt * 100;
-					if ((GFrameCounter + I) % 3 == 0 || M.Road > 1e8) { FHitResult G; if (GetWorld()->LineTraceSingleByChannel(G, M.Pos + FVector(0, 0, 250), M.Pos - FVector(0, 0, 900), ECC_Visibility, Ask)) { M.Road = G.ImpactPoint.Z; if (G.ImpactNormal.Z > .8f) M.Up = G.ImpactNormal; } } const FVector N = M.Up; M.Road -= (N.X * H.X + N.Y * H.Y) / N.Z * M.Speed * Dt * 100; M.Pos.Z = FMath::Lerp(M.Pos.Z, M.Road, 1 - FMath::Exp(-22 * Dt)); M.Rot = FQuat::Slerp(M.Rot, FRotationMatrix::MakeFromZY(N, H).ToQuat(), 1 - FMath::Exp(-18 * Dt)); M.Spin = FMath::Fmod(M.Spin + M.Speed / Q.Radius * Dt, UE_TWO_PI);
+					M.BrakeTime = Want < M.Speed-.4f ? .28f : FMath::Max(0.f,M.BrakeTime-Dt);
+                    M.Speed = FMath::FInterpConstantTo(M.Speed, Want, Dt, Want < M.Speed ? 11 : 3); Fwd.Z = 0; Fwd.Normalize(); const float A = FMath::Atan2(Fwd.X * To.Y - Fwd.Y * To.X, Fwd.X * To.X + Fwd.Y * To.Y), Max = FMath::Max(.35f, M.Speed * .24f) * Dt; const FVector H = FQuat(FVector::UpVector, FMath::Clamp(A, -Max, Max)).RotateVector(Fwd); M.Pos += H * M.Speed * Dt * 100;
+					if ((GFrameCounter + I) % 3 == 0 || M.Road > 1e8) { FHitResult G; if (GetWorld()->LineTraceSingleByChannel(G, M.Pos + FVector(0, 0, 250), M.Pos - FVector(0, 0, 900), ECC_Visibility, Ask)) { M.Road = G.ImpactPoint.Z; if (G.ImpactNormal.Z > .8f) M.Up = G.ImpactNormal; } } const FVector N = M.Up; if (M.Road>1e8) M.Road=M.Pos.Z; M.Road -= (N.X * H.X + N.Y * H.Y) / N.Z * M.Speed * Dt * 100; M.Pos.Z = FMath::Lerp(M.Pos.Z, M.Road, 1 - FMath::Exp(-22 * Dt)); M.Rot = FQuat::Slerp(M.Rot, FRotationMatrix::MakeFromZY(N, H).ToQuat(), 1 - FMath::Exp(-18 * Dt)); M.Spin = FMath::Fmod(M.Spin + M.Speed / Q.Radius * Dt, UE_TWO_PI);
 				}
 			}
 		}
-		const FTransform T(M.Rot, M.Pos, M.Edge < 0 ? FVector(.001) : FVector(1)); Bodies[M.Model][M.Index] = T; TArray<FTransform> W; WheelsOf(T, M.Model, M.Spin, W); for (int32 K = 0; K < 4; K++) Wheels[M.Model][M.Index * 4 + K] = W[K]; Boxes[I]->SetWorldLocationAndRotation(M.Pos + FVector(0, 0, Q.Height * 55), M.Rot);
+		const FTransform T(M.Rot, M.Pos, M.Edge < 0 ? FVector(.001) : FVector(1)); const FVector Mount=RearGlass[M.Model];
+        const bool Lit=M.Edge>=0 && (M.BrakeTime>0 || M.Speed<.2f) && !Mount.IsZero()
+            && Baku::StreetZone(M.Pos);
+        const FTransform Strip = Lit ? FTransform(M.Rot,T.TransformPosition(Mount),FVector(.38,.025,.029))
+            : FTransform(FQuat::Identity,FVector(0,0,-5e5),FVector(.001));
+        BrakeBars->UpdateInstanceTransform(I,Strip,true,I==Cars.Num()-1,true);
+        Bodies[M.Model][M.Index] = T; TArray<FTransform> W; WheelsOf(T, M.Model, M.Spin, W); for (int32 K = 0; K < 4; K++) Wheels[M.Model][M.Index * 4 + K] = W[K]; Boxes[I]->SetWorldLocationAndRotation(M.Pos + FVector(0, 0, Q.Height * 55), M.Rot);
 	}
 	for (int32 I = 0; I < C.Cars.Num(); I++) if (Moves[I].Num) { auto& Q = Moves[I]; auto Send = [](UInstancedStaticMeshComponent* K, const TArray<FTransform>& Now2, TArray<FTransform>& Was) { if (Was.Num() != Now2.Num()) { Was = Now2; K->SetHasPerInstancePrevTransforms(true); } else for (int32 J = 0; J < Was.Num(); J++) if (FVector::DistSquared(Was[J].GetLocation(), Now2[J].GetLocation()) > 9e4) Was[J] = Now2[J]; const bool bFirst = !K->GetInstanceCount() || K->PerInstancePrevTransform.Num() != Now2.Num(); K->BatchUpdateInstancesTransforms(0, Now2, Was, true, bFirst, false); /* no full rebuild: it would forget where everything was */ Was = Now2; }; Send(Q.Body, Bodies[I], Q.WasBody); Send(Q.Wheel, Wheels[I], Q.WasWheel); }
 	if (Now > NextBoxes) { NextBoxes = Now + .3f; TArray<TPair<double, const FSlot*>> L; const FIntPoint K = BlockOf(Me); for (int32 X = -1; X <= 1; X++) for (int32 Y = -1; Y <= 1; Y++) if (const int32* B = C.BlockAt.Find(K + FIntPoint(X, Y))) if (const FParked* P = Parked.Find(*B)) for (const FSlot& S : P->Slots) { const double D = FVector::DistSquared(S.Pos, Me); if (!S.bTaken && D < 6.4e7) L.Add({ D, &S }); } L.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; }); for (int32 J = 0; J < ParkBoxes.Num(); J++) { if (J < L.Num()) { const FSlot& S = *L[J].Value; const FCarModel& Q = C.Cars[S.Model]; ParkBoxes[J]->SetBoxExtent(FVector(Q.Width * 48, Q.Length * 49, Q.Height * 40)); ParkBoxes[J]->SetWorldLocationAndRotation(S.Pos + S.Rot.GetUpVector() * Q.Height * 55, S.Rot); } else ParkBoxes[J]->SetWorldLocation(FVector(0, 0, -5e5)); } }

@@ -60,7 +60,32 @@ void ABakuPeople::BeginPlay()
 }
 bool ABakuPeople::Spawn(int32 I, float Min)
 {
-	const auto& C = Baku::City(); FPerson& P = List[I]; const FVector F = Focus(); int32 N = -1; for (int32 K = 0; K < 8; K++) { N = C.PathNear(F, Min * 100, 11000); if (N < 0) continue; bool bFree = true; for (int32 J = 0; J < List.Num(); J++) if (J != I && FVector::DistSquared(List[J].Pos, C.Paths[N]) < 3e4) { bFree = false; break; } if (bFree) break; N = -1; }
+	const auto& C = Baku::City(); FPerson& P = List[I]; const FVector F = Focus();
+    if (P.Companion>=0) P.Side=-.33f;
+    P.Companion = -1;
+    // Eyni yol üzrə yanaşı gəzən piyadalar maneələrdən ayrı keçirlər.
+    if (I % 5 == 1 && Baku::StreetZone(F))
+    {
+        const FPerson& Lead = List[I-1];
+        const double D2 = FVector::DistSquared2D(Lead.Pos,F);
+        if (Lead.From >= 0 && D2 > FMath::Square(Min*100.) && D2 < 11000.*11000. && Lead.Dodge <= 0)
+        {
+            const FVector Forward = (C.Paths[Lead.To]-C.Paths[Lead.From]).GetSafeNormal2D();
+            const FVector At = Lead.Pos + FVector(-Forward.Y,Forward.X,0)*83. - Forward*22.;
+            bool Clear = !Forward.IsNearlyZero();
+            for(int J=0; J<List.Num(); ++J)
+                if (J!=I && J!=I-1 && FVector::DistSquared(At,List[J].Pos)<8100.) Clear=false;
+            if(Clear)
+            {
+                P.From=Lead.From; P.To=Lead.To; P.Speed=Lead.Speed; P.Yaw=Lead.Yaw; P.Wait=Lead.Wait; P.Dodge=0;
+                P.Companion=I-1;
+                P.Side=Lead.Side+.83f;
+                P.Pos=At;
+                return true;
+            }
+        }
+    }
+    int32 N = -1; for (int32 K = 0; K < 8; K++) { N = C.PathNear(F, Min * 100, 11000); if (N < 0) continue; bool bFree = true; for (int32 J = 0; J < List.Num(); J++) if (J != I && FVector::DistSquared(List[J].Pos, C.Paths[N]) < 3e4) { bFree = false; break; } if (bFree) break; N = -1; }
 	if (N < 0) { P.Pos = FVector(0, 0, -5e5); P.From = -1; Bodies[I]->SetWorldLocation(P.Pos); return false; } P.From = N; P.To = C.Links[N][FMath::RandHelper(C.Links[N].Num())]; P.Pos = C.Paths[N]; P.Speed = P.Pace; P.Wait = FMath::FRand() < .12f ? FMath::FRandRange(3.f, 14.f) : 0; P.Dodge = 0; const FVector D = C.Paths[P.To] - P.Pos; P.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); return true;
 }
 float ABakuPeople::RoadLimit(const FVector& At, const FVector& Forward, float Speed, float Length, float Width) const
@@ -87,8 +112,27 @@ void ABakuPeople::Tick(float Delta)
 	for (int32 I = 0; I < List.Num(); I++)
 	{
 		FPerson& P = List[I]; if (P.From < 0 || FVector::DistSquared2D(P.Pos, Me) > FMath::Square(13000.)) { if (!Spawn(I, 45)) continue; }
-		float Want = P.Pace; const FVector A = C.Paths[P.From], B = C.Paths[P.To]; FVector Dir = B - A; Dir.Z = 0; const FVector DN = Dir.GetSafeNormal(), Right(-DN.Y, DN.X, 0); FVector To = B + Right * P.Side * 100 - P.Pos; To.Z = 0;
-		if (P.Wait > 0) { P.Wait -= Dt; Want = 0; } else if (To.Size() < 45 || (FVector::DotProduct(To, Dir) < 0 && To.Size() < 300)) { const auto& L = C.Links[P.To]; int32 N = P.From; if (L.Num() > 1) for (int32 K = 0; K < 6 && N == P.From; K++) N = L[FMath::RandHelper(L.Num())]; P.From = P.To; P.To = N; if (FMath::FRand() < .012f) P.Wait = FMath::FRandRange(3.f, 12.f); }
+		float Want = P.Pace;
+        if (P.Companion >= 0)
+        {
+            const FPerson& Lead = List[P.Companion];
+            const double Gap = FVector::Distance(P.Pos,Lead.Pos);
+            if (Lead.From<0 || Gap>270 || P.Dodge>0 || Lead.Dodge>0 || (Lead.From!=P.From && Lead.From!=P.To))
+                { P.Companion=-1; P.Side=-.33f; }
+            else
+            {
+                P.Wait=Lead.Wait;
+                Want=FMath::Clamp(Lead.Pace+float(Gap-86.)*.003f, .95f, 1.8f);
+            }
+        }
+        const FVector A = C.Paths[P.From], B = C.Paths[P.To]; FVector Dir = B - A; Dir.Z = 0; const FVector DN = Dir.GetSafeNormal(), Right(-DN.Y, DN.X, 0); FVector To = B + Right * P.Side * 100 - P.Pos; To.Z = 0;
+		if (P.Wait > 0) { P.Wait -= Dt; Want = 0; } else if (To.Size() < 45 || (FVector::DotProduct(To, Dir) < 0 && To.Size() < 300)) { const auto& L = C.Links[P.To]; int32 N = P.From; if (L.Num() > 1) for (int32 K = 0; K < 6 && N == P.From; K++) N = L[FMath::RandHelper(L.Num())]; if (P.Companion>=0)
+            {
+                const FPerson& Lead = List[P.Companion];
+                if (Lead.From==P.To) N=Lead.To;
+                else { Want=0; N=-1; }
+            }
+            if (N>=0) { P.From = P.To; P.To = N; } if (FMath::FRand() < .012f) P.Wait = FMath::FRandRange(3.f, 12.f); }
 		if (Car && FMath::Abs(Car->GetActorLocation().Z - P.Pos.Z) < 220.) { FVector R = (P.Pos - Car->GetActorLocation()) / 100, V = Car->GetVelocity() / 100; R.Z = V.Z = 0; const FVector VN = V.GetSafeNormal(); const float Al = FVector::DotProduct(R, VN); if (V.Size() > 3 && Al > -2 && Al < 4 + V.Size() * .9f && (R - VN * Al).Size() < 2.2f) { const FVector S(-VN.Y, VN.X, 0); P.Away = FVector::DotProduct(R, S) > 0 ? S : -S; P.Dodge = .8f; } }
 		auto Push = [&](const FVector& Q, float Reach) { FVector S = (P.Pos - Q) / 100; if (FMath::Abs(S.Z) > 1.8) return; S.Z = 0; const float M = S.SizeSquared(); if (M < Reach * Reach && M > 1e-5f) P.Pos += S.GetSafeNormal() * (Reach - FMath::Sqrt(M)) * 250 * Dt; }; for (int32 J = 0; J < List.Num(); J++) if (J != I) Push(List[J].Pos, .65f); if (PP && !Car) Push(PP->GetActorLocation(), .8f);
 		FVector H = To.IsNearlyZero(1.) ? FRotator(0, P.Yaw, 0).Vector() : To.GetSafeNormal(); if (P.Dodge > 0) { P.Dodge -= Dt; H = P.Away; Want = 4.6f; P.Wait = 0; } P.Speed = FMath::FInterpConstantTo(P.Speed, Want, Dt, P.Dodge > 0 ? 20 : 3);

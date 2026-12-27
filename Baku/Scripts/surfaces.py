@@ -106,7 +106,12 @@ Nrm=normalize(float3(g.x,-g.y,1)); float patch=f.N(w.xz/140+T*.01)*.6+f.N(w.xz/3
 float ripple=saturate(.5+g.x*3.-g.y*1.6);
 float3 water=lerp(float3(.038,.135,.174),float3(.09,.245,.285),saturate(patch*.65+ripple*.35));
 c=lerp(c,water,bay);
-float crest=smoothstep(.115,.2,length(g))*f.N(w.xz*1.1+T*.5)*saturate(1-dist/500); c=lerp(c,.5,crest*.35); return float4(c,lerp(.07,.2,saturate(dist/1500))+crest*.3);'''
+float crest=smoothstep(.115,.2,length(g))*f.N(w.xz*1.1+T*.5)*saturate(1-dist/500); c=lerp(c,.5,crest*.35); float glossRoughness=lerp(.07,.2,saturate(dist/1500))+crest*.3;
+float promenade=smoothstep(-950.,-730.,w.z)*(1.-smoothstep(1.,1.46,length((w.xz-float2(850.,-80.))/float2(1800.,1200.))));
+float waveLight=saturate(.46*patch+.54*ripple);
+float3 harbour=lerp(float3(.015,.074,.093),float3(.055,.169,.196),waveLight);
+c=lerp(c,harbour,promenade*.89);
+return float4(c,lerp(glossRoughness,.41+.085*patch+.11*crest,promenade));'''
 LAMPS = {'M_headlight': .35, 'M_taillight': .3, 'M_lampHead': 5, 'M_signPaint': 1.1, 'M_bulb': 3, 'M_taxisign': 1.2, 'M_sign': 1, 'M_names0': .5, 'M_names1': .5, 'M_names2': .5, 'M_names3': .8}   # what shines after dark
 LEAF = '''float3 c=A*Col.rgb; float gy=dot(c,float3(.35,.5,.15)); c=lerp(gy.xxx,c,.72)*lerp(float3(.80,.80,.70),float3(1.04,.94,.76),R); Through=saturate(c*float3(1.0,1.05,.45)*.5); Nrm=float3(0,0,Side); return float4(saturate(c),.82);'''
 

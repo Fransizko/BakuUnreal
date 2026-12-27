@@ -53,6 +53,31 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 - Maşınların rəngsiz hissələri (`M_AutoSolid`): saxlanan rəng ekran rəngidir, materialda `pow(C,2.2)` ilə çevrilir. Çevrilməyəndə təkər boz görünür.
 - `drive.ps1 -extra "-DriveAt=330_1010 -DriveTo=genclik -DriveTime=80"`: GPS ilə sürür, qeyddə nəyə dəydiyini yazır (`BAKU hit`).
 
+## Şəhər daxilində küçələr
+
+Şəhərin dükanları və dirəkləri yenidən ixrac olunanda yığımdan əvvəl bu iki əmri layihənin kök qovluğundan işlədin.
+
+- `node Generator/Tools/coreShops.cjs` yerli `fronts.json` və `Fine` həndəsəsində vitrinin üstünü tapır. Mövcud örtüyə rast gələndə həmin vitrini buraxır. Nəticələr `CoreShops.inl` və `UrbanZones.inl` fayllarıdır.
+- `node Generator/Tools/coreLantern.cjs` qoşa küçə fənərinin hissələrini `CoreLantern.inl` faylına yazır. Fənərlərin yeri və ölçüsü oyun zamanı mövcud dirəklərdən götürülür.
+
+`CoreLamp` qoşa fənərlərin yerini seçir. `Urban` daş dayaqları, yaşayış binalarının çərçivələrini və küçə mebelini şəhər daxilində məhdudlaşdırır. `center_street.py` materialların zonalar arasında tədricən keçidini hesablayır. Vitrinləri və sahə sərhədlərini yenilədikdən sonra aşağıdakı generatorları işə salın.
+
+## Yaxın küçə detalları
+
+Şəhəri yenidən ixrac etdikdən sonra layihənin kök qovluğunda işlədin.
+
+1. `node Generator/Tools/centerEdges.cjs` mərkəzin bordürlərini, sahil haşiyəsini və Niyazi küçəsinin məhəccərlərini hesablayır.
+2. `node Generator/Tools/streetDetail.cjs` yerli `Export/R` fayllarındakı şüşə, fasad, bordür və sahil səthlərindən `Baku/Content/BakuData/streetDetail.bin` yaradır. Mərkəzdə əvvəlki bordür və sahil hissələrini təkrarlamır. Bayılın ayrılmış sahəsi buraxılır.
+   Fasadın tekstura koordinatları pəncərə altlıqlarının, tağların, lodjiya panellərinin və mərtəbə kəmərlərinin yerini müəyyən edir. `node Generator/Tools/streetDetail.cjs --audit` ikilik faylı dəyişmədən `Logs/CityCoverage.json` hesabatını yeniləyir. `steepArea` meyli 20%-dən çox olan asfalt üçbucaqlarının üfüqi proyeksiyasını kvadratmetrlə göstərir.
+3. `node Generator/Tools/checkStreetDetail.cjs` hüceyrə ünvanlarını, koordinatları və ölçüləri yoxlayır.
+   Şəhər daxilindəki detallar üçün ardıcıl olaraq `node Generator/Tools/urbanFurniture.cjs`, `node Generator/Tools/urbanGlazing.cjs` və `node Generator/Tools/checkUrban.cjs` əmrlərini işlədin. Vitrinləri və materialları yeniləyərkən eyni `urbanZones.json` faylından istifadə edilir. Bunlar vizual detallar üçün təxmini iş sahələridir. İnzibati sərhədləri göstərmir. İçərişəhərin daş haşiyələri `UrbanCoping.inl` faylında saxlanılır. Dəniz Mall və Park Bulvarın mövcud toru dəyişdikdə şüşə panellərin sırasını yenidən yoxlayın.
+4. Avtomobil modelləri dəyişibsə, `node Generator/Tools/cityBrake.cjs` ilə əyləc işıqlarının mövqelərini yeniləyin. Sonra `build.ps1` ilə yığın.
+5. Materialları yeniləmək üçün oyun bağlı ikən Unreal 5.9-un `UnrealEditor-Cmd.exe` proqramına layihənin yolunu, `-run=pythonscript`, `-script=` ilə `Generator/Tools/center_street.py` faylının tam yolunu və `-nullrhi -unattended` ötürün.
+
+6. Mərkəzi bulvarın su materialını yeniləmək üçün skript yolunu `Baku/Scripts/bayil_water.py` ilə, `-nullrhi` parametrini isə `-AllowCommandletRendering -RenderOffscreen` ilə əvəz edib əmri təkrarlayın. Skript `Baku/Scripts/surfaces.py` faylından dəniz materialını oxuyur. Sahil xətti və dalğaların istiqaməti saxlanır.
+
+Oyun yaxınlıqdakı 80 metrlik hüceyrələri oxuyur. Kodla birlikdə yenilənmiş materiallar və ikilik fayl da şəxsi BakuContent anbarından paylanmalıdır.
+
 ## Məlumat və lisenziya
 - Xəritə © OpenStreetMap contributors (ODbL), oyunda göstərilməlidir. Digər mənbələr `Generator/README.md` faylındadır.
 - Maşınlar CC BY 4.0 (`Generator/Assets/StreamingAssets/VehicleCredits.txt`), insanlar Microsoft Rocketbox (MIT).

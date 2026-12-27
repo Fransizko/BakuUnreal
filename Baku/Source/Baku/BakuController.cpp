@@ -25,7 +25,7 @@ void ABakuController::Apply(bool bSave)
 }
 FString ABakuController::Video() { const auto V = FBakuVideo::Get(); return FString::Printf(TEXT("card %d of %d MB, game %d of %d"), V.All, V.Card, V.Mine, V.Budget); }
 void ABakuController::Tick(float Delta) { Super::Tick(Delta); if ((NextLook -= Delta) < 0) { NextLook = .5f; Fit(); } if ((NextKeep -= Delta) < 0) { NextKeep = 15; Keep(); } }
-static bool Testing() { const TCHAR* L = FCommandLine::Get(); for (const TCHAR* K : { TEXT("BakuShots="), TEXT("BakuDrive"), TEXT("BakuWalk"), TEXT("BakuMetroTest"), TEXT("BakuCarTest"), TEXT("BakuParade"), TEXT("BakuFresh"), TEXT("BayilPreview") }) if (FCString::Stristr(L, K)) return true; return false; }
+static bool Testing() { const TCHAR* L = FCommandLine::Get(); for (const TCHAR* K : { TEXT("BakuShots="), TEXT("BakuDrive"), TEXT("BakuWalk"), TEXT("BakuMetroTest"), TEXT("BakuCarTest"), TEXT("BakuParade"), TEXT("BakuFresh"), TEXT("BayilPreview"), TEXT("MerkezPreview") }) if (FCString::Stristr(L, K)) return true; return false; }
 void ABakuController::EndPlay(const EEndPlayReason::Type Why) { Keep(); Super::EndPlay(Why); }
 void ABakuController::Keep()
 {
@@ -34,7 +34,7 @@ void ABakuController::Keep()
 }
 bool ABakuController::Last(FVector& Out)
 {
-    // The walker snaps this location to the nearest pedestrian path.
+    if (FParse::Param(FCommandLine::Get(), TEXT("MerkezPreview"))) { Out=Baku::ToWorld(157,4,302); return true; }
     if (FParse::Param(FCommandLine::Get(), TEXT("BayilPreview")))
     {
         Out = Baku::ToWorld(-823, 4, -3152);

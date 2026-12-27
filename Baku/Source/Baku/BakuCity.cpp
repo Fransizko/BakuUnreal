@@ -28,7 +28,14 @@ namespace Baku
 		const int32 Lamp = C.Kinds.IndexOfByKey(TEXT("lamp")); C.Blocks.SetNum(I()); for (int32 K = 0; K < C.Blocks.Num(); K++)
 		{
 			FBlock& B = C.Blocks[K]; B.Key.X = I(); B.Key.Y = I(); I(); C.BlockAt.Add(B.Key, K); for (int32 N = I(); N > 0; N--) B.Far.Add(I()); for (auto* L : { &B.Tiles, &B.Fine }) for (int32 N = I(); N > 0; N--) { const int32 X = I(), Y = I(), Z = I(); L->Add(FIntVector(X, Y, Z)); }
-			for (int32 N = I(); N > 0; N--) { FThing& T = B.Things.AddDefaulted_GetRef(); T.Kind = I(); const int32 M = I(); T.At.Reserve(M); T.SizeYaw.Reserve(M); for (int32 J = 0; J < M; J++) { const float X = Fl(), Y = Fl(), Z = Fl(), S = Fl(), Yaw = Fl(); T.At.Add(FVector3f(X, Y, Z)); T.SizeYaw.Add(FVector2f(S, Yaw)); if (T.Kind == Lamp) B.Posts.Add(ToWorld(X, Y, Z) + FRotator(0, FMath::RadiansToDegrees(Yaw), 0).RotateVector(FVector(0, 150, 750)) * S); } }
+			for (int32 N = I(); N > 0; N--) { FThing& T = B.Things.AddDefaulted_GetRef(); T.Kind = I(); const int32 M = I(); T.At.Reserve(M); T.SizeYaw.Reserve(M); for (int32 J = 0; J < M; J++) { const float X = Fl(), Y = Fl(), Z = Fl(), S = Fl(), Yaw = Fl(); T.At.Add(FVector3f(X, Y, Z)); T.SizeYaw.Add(FVector2f(S, Yaw)); if (T.Kind == Lamp)
+                {
+                    const FVector Base=ToWorld(X,Y,Z);
+                    const FRotator Facing(0,FMath::RadiansToDegrees(Yaw),0);
+                    if (CoreLamp(Base))
+                        for(double Side : {-105.,105.}) B.Posts.Add(Base+Facing.RotateVector(FVector(Side,0,684))*S);
+                    else B.Posts.Add(Base+Facing.RotateVector(FVector(0,150,750))*S);
+                } } }
 		}
 		auto In = [&C](const FVector& W) -> FBlock* { const int32* K = C.BlockAt.Find(BlockOf(W)); return K ? &C.Blocks[*K] : nullptr; }; for (int32 K = 0; K < C.Edges.Num(); K++) if (auto* B = In((C.Nodes[C.Edges[K].A] + C.Nodes[C.Edges[K].B]) / 2)) B->Streets.Add(K); for (int32 K = 0; K < C.Lots.Num(); K++) if (auto* B = In(C.Lots[K])) B->Lots.Add(K); for (int32 K = 0; K < C.Signals.Num(); K++) if (auto* B = In(C.Signals[K].At)) B->Signals.Add(K); for (const FVector& V : C.Lanterns) if (auto* B = In(V)) B->Posts.Add(V);
 		const TArray<TSharedPtr<FJsonValue>>* Q; auto CarFile = Load(TEXT("cars.json")); if (CarFile->TryGetArrayField(TEXT("cars"), Q)) for (auto& V : *Q) { auto O = V->AsObject(); FCarModel M; M.Id = O->GetStringField(TEXT("id")); M.Name = O->GetStringField(TEXT("name")); M.Length = O->GetNumberField(TEXT("length")); M.Width = O->GetNumberField(TEXT("width")); M.Height = O->GetNumberField(TEXT("height")); M.AxleF = O->GetNumberField(TEXT("axleF")); M.AxleR = O->GetNumberField(TEXT("axleR")); M.Radius = O->GetNumberField(TEXT("radius")); M.Track = O->GetNumberField(TEXT("track")); M.Weight = O->GetNumberField(TEXT("weight")); M.Colors = O->GetStringField(TEXT("colors"))[0]; M.Fine = O->GetBoolField(TEXT("fine")); O->TryGetNumberField(TEXT("power"), M.Power); O->TryGetNumberField(TEXT("mass"), M.Mass); O->TryGetBoolField(TEXT("room"), M.Room); O->TryGetStringField(TEXT("kind"), M.Kind); C.Cars.Add(M); }

@@ -17,6 +17,8 @@
 
 #include "Materials/MaterialInterface.h"
 #include "BayilDetail.inl"
+#include "CenterDetail.inl"
+#include "StreetDetail.inl"
 using namespace Baku;
 // metres: full blocks come at the first number and go at the second; the same for the light ones
 static const double NearIn = 560, NearOut = 760, FarIn = 8200, FarOut = 9000;
@@ -54,7 +56,10 @@ bool ABakuWorld::NearStep(int32 I, FState& S)
 	if (K == B.Tiles.Num()) { S.Near = 3; S.Placed = GFrameCounter; for (auto& C : S.FarParts) if (C.IsValid()) C->SetVisibility(false); return false; } K -= B.Tiles.Num() + 1;
 	if (K < B.Things.Num())
 	{
-		const FThing& T = B.Things[K]; const FString& N = City().Kinds[T.Kind]; if (auto* M = ABakuTraffic::Mesh(TEXT("Prop_") + N, TEXT("Props"))) { auto* C = NewObject<UInstancedStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Static); C->SetupAttachment(RootComponent); C->SetStaticMesh(M); const float D = Seen(N) * 100; C->SetCullDistances(D * .85f, D); const bool bSolid = !N.StartsWith(TEXT("L_")) && N != TEXT("jet"); C->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); TArray<FTransform> L; L.Reserve(T.At.Num()); for (int32 J = 0; J < T.At.Num(); J++) L.Add(FTransform(FRotator(0, FMath::RadiansToDegrees(T.SizeYaw[J].Y), 0), ToWorld(T.At[J].X, T.At[J].Y, T.At[J].Z), FVector(T.SizeYaw[J].X))); C->AddInstances(L, false, true); C->RegisterComponent(); S.Things.Add(C); } return false;
+		const FThing& T = B.Things[K]; const FString& N = City().Kinds[T.Kind]; if (auto* M = ABakuTraffic::Mesh(TEXT("Prop_") + N, TEXT("Props"))) { auto* C = NewObject<UInstancedStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Static); C->SetupAttachment(RootComponent); C->SetStaticMesh(M); const float D = Seen(N) * 100; C->SetCullDistances(D * .85f, D); const bool bSolid = !N.StartsWith(TEXT("L_")) && N != TEXT("jet"); C->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision); TArray<FTransform> L; L.Reserve(T.At.Num()); for (int32 J = 0; J < T.At.Num(); J++) L.Add(FTransform(FRotator(0, FMath::RadiansToDegrees(T.SizeYaw[J].Y), 0), ToWorld(T.At[J].X, T.At[J].Y, T.At[J].Z), FVector(T.SizeYaw[J].X)));
+        if (N==TEXT("lamp")) CenterDetail::Lanterns(this,L,S.Things);
+        CenterDetail::Furniture(this,N,L,S.Things);
+        if (!L.IsEmpty()) { C->AddInstances(L, false, true); C->RegisterComponent(); S.Things.Add(C); } } return false;
 	}
 	// new ground answers questions about its height only some frames later
 	if (GFrameCounter < S.Placed + 5) { S.Step--; return true; }
@@ -68,7 +73,7 @@ void ABakuWorld::DropTrim(FState& S) { for (auto& C : S.TrimParts) if (C.IsValid
 void ABakuWorld::DoTrim(int32 I, FState& S, double D)
 {
 	const FBlock& B = City().Blocks[I]; if (S.Trim && D > 430) { DropTrim(S); return; } if (!S.Trim && S.Near >= 3 && D < 340 && B.Fine.Num()) { TArray<FSoftObjectPath> L; for (auto& T : B.Fine) L.Add(Piece(T.Z, TEXT("Fine"), T.X, T.Y)); S.TrimHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(L, FStreamableDelegate(), 60); S.Trim = 1; }
-	if (S.Trim == 1 && (!S.TrimHandle || S.TrimHandle->HasLoadCompleted())) { for (auto& T : B.Fine) if (auto* M = Cast<UStaticMesh>(Piece(T.Z, TEXT("Fine"), T.X, T.Y).ResolveObject())) { auto* C = Put(M, ToWorld(T.X * 240., 0, T.Y * 240.), true); C->LDMaxDrawDistance = 32000; C->RegisterComponent(); S.TrimParts.Add(C); } BayilDetail::Place(this, B.Key, S.TrimParts); S.Trim = 2; }
+	if (S.Trim == 1 && (!S.TrimHandle || S.TrimHandle->HasLoadCompleted())) { for (auto& T : B.Fine) if (auto* M = Cast<UStaticMesh>(Piece(T.Z, TEXT("Fine"), T.X, T.Y).ResolveObject())) { auto* C = Put(M, ToWorld(T.X * 240., 0, T.Y * 240.), true); C->LDMaxDrawDistance = 32000; C->RegisterComponent(); S.TrimParts.Add(C); } BayilDetail::Place(this, B.Key, S.TrimParts); CenterDetail::Place(this, B.Key, S.TrimParts); S.Trim = 2; }
 }
 void ABakuWorld::DropFar(FState& S) { if (S.Far == 2) FarCount--; for (auto& C : S.FarParts) if (C.IsValid()) C->DestroyComponent(); S.FarParts.Reset(); if (S.FarHandle) { S.FarHandle->CancelHandle(); S.FarHandle.Reset(); } S.Far = 0; }
 void ABakuWorld::Want(const FVector& At)
@@ -97,4 +102,7 @@ bool ABakuWorld::Ground(const FVector& At, FVector& Out) const
 {
 	FCollisionQueryParams Q(NAME_None, true); for (auto& P : States) for (auto& C : P.Value.Things) if (C.IsValid()) Q.AddIgnoredComponent(C.Get()); FHitResult H; if (!GetWorld()->LineTraceSingleByChannel(H, FVector(At.X, At.Y, 60000), FVector(At.X, At.Y, -5000), ECC_Visibility, Q)) return false; Out = H.ImpactPoint; return true;
 }
-void ABakuWorld::Tick(float Delta) { Super::Tick(Delta); if ((Next -= Delta) <= 0) { Next = .2f; Want(Focus()); const FVector At = Focus(); for (auto& P : States) if (P.Value.Near >= 3 || P.Value.Trim) DoTrim(P.Key, P.Value, Away(P.Key, At)); } Work(.0035); }
+void ABakuWorld::Tick(float Delta) { Super::Tick(Delta);
+    if(!StreetDetails) StreetDetails=MakeShared<FBakuStreetDetail>();
+    StreetDetails->Update(this,Focus());
+    if ((Next -= Delta) <= 0) { Next = .2f; Want(Focus()); const FVector At = Focus(); for (auto& P : States) if (P.Value.Near >= 3 || P.Value.Trim) DoTrim(P.Key, P.Value, Away(P.Key, At)); } Work(.0035); }

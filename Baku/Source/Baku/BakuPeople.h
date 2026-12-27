@@ -46,6 +46,6 @@ public:
 	/** Puts one of the models on a component. The figure stands on the component's origin and looks along +X. */
 	static bool Dress(class USkeletalMeshComponent* C, int32 Index); static int32 Models();
 private:
-	struct FPerson { int32 From = -1, To = -1; float Pace = 1.3f, Speed = 0, Wait = 0, Side = 0, Dodge = 0; FVector Away = FVector::ZeroVector, Pos = FVector::ZeroVector; float Yaw = 0; };
+	struct FPerson { int32 From = -1, To = -1, Companion = -1; float Pace = 1.3f, Speed = 0, Wait = 0, Side = 0, Dodge = 0; FVector Away = FVector::ZeroVector, Pos = FVector::ZeroVector; float Yaw = 0; };
 	TArray<FPerson> List; UPROPERTY() TArray<TObjectPtr<class USkeletalMeshComponent>> Bodies; bool Spawn(int32 I, float Min); FVector Focus() const;
 };

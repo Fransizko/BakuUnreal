@@ -102,7 +102,50 @@ void ABakuBuses::Move(FBus& B, float Dt)
 	// it follows its timetable; held up by a light or a car it runs late and then catches up
 	const double Gap2 = Aim - B.S; if (Gap2 > 900 || Gap2 < -60) { B.S = Aim; B.V = 0; } else { float Want = FMath::Clamp((float)Gap2 * .9f + (bStop ? 0 : 3), 0.f, Gap2 > 60 ? 16.7f : 13.f); if (bStop && Gap2 < .5) Want = 0; Want = FMath::Min(Want, FMath::Sqrt(FMath::Max(0.f, Free) * 4.4f)); B.V = FMath::FInterpConstantTo(B.V, Want, Dt, Want < B.V ? 4 : 1.5f); B.S += B.V * Dt; }
 	if (bStop && FMath::Abs(Gap2) < 25) Side += .7f; B.Side = FMath::FInterpTo(B.Side, Side, Dt, .9f); const FVector2f R(-D.Y, D.X), F0 = PointAt(L, B.S) + R * B.Side * 100, F1 = PointAt(L, B.S - Axle) + R * B.Side * 100; FCollisionQueryParams Ask(NAME_None, false, this); Ask.bTraceComplex = true; if (Tr) Ask.AddIgnoredActor(Tr); if (const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) Ask.AddIgnoredActor(P);
-	auto Ground = [&](const FVector2f& P, float& Z) { FHitResult G; const float Top = Z > 1e8 ? 60000 : Z + 300; if (GetWorld()->LineTraceSingleByChannel(G, FVector(P.X, P.Y, Top), FVector(P.X, P.Y, Z > 1e8 ? -5000 : Z - 1500), ECC_Visibility, Ask)) Z = Z > 1e8 ? G.ImpactPoint.Z : FMath::Lerp(Z, (float)G.ImpactPoint.Z, 1 - FMath::Exp(-14 * Dt)); }; Ground(F0, B.Z0); Ground(F1, B.Z1); if (B.Z0 > 1e8 || B.Z1 > 1e8) { B.Body->SetVisibility(false); for (auto& W : B.Wheel) W->SetVisibility(false); return; } if (!B.Body->IsVisible()) { B.Body->SetVisibility(true); for (auto& W : B.Wheel) W->SetVisibility(true); }
+	// Dam və dayanacaq örtüyünün əvəzinə yolun səviyyəsindən ölçürük.
+    const bool InZone=StreetZone(FVector(F0.X,F0.Y,0));
+    auto Ground = [&](const FVector2f& P, float& Z)
+    {
+        const bool FirstHit=Z>1e8;
+        float Reference=Z;
+        bool HasRoad=false;
+        if (InZone && C.Edges.IsValidIndex(B.Edge))
+        {
+            const auto& E=C.Edges[B.Edge];
+            const FVector Start=C.Nodes[E.A], Span=C.Nodes[E.B]-Start;
+            const FVector DeltaXY(P.X-Start.X,P.Y-Start.Y,0);
+            const double T=FMath::Clamp(FVector::DotProduct(Span,DeltaXY)/FMath::Max(1.,Span.SizeSquared2D()),0.,1.);
+            const FVector Road=Start+Span*T;
+            if (FVector::DistSquared2D(Road,FVector(P.X,P.Y,0))<1500.*1500.)
+            {
+                Reference=Road.Z;
+                HasRoad=true;
+            }
+        }
+        const float Top=HasRoad ? Reference+185.f : FirstHit ? 60000.f : Z+300.f;
+        const float Bottom=HasRoad ? Reference-300.f : FirstHit ? -5000.f : Z-1500.f;
+        FHitResult G;
+        if (GetWorld()->LineTraceSingleByChannel(G,FVector(P.X,P.Y,Top),FVector(P.X,P.Y,Bottom),ECC_Visibility,Ask)
+            && (!InZone || G.ImpactNormal.Z>.8))
+        {
+            const float Target=G.ImpactPoint.Z;
+            Z=FirstHit || (HasRoad && FMath::Abs(Z-Target)>220.f) ? Target : FMath::Lerp(Z,Target,1-FMath::Exp(-14*Dt));
+        }
+        else if (HasRoad && FirstHit) Z=Reference;
+    };
+    Ground(F0,B.Z0);
+    Ground(F1,B.Z1);
+    if (InZone && B.Z0<1e8 && B.Z1<1e8)
+    {
+        const float Rise=(F0-F1).Size()*.22f;
+        if (FMath::Abs(B.Z0-B.Z1)>Rise)
+        {
+            // Bir ox örtüyə toxunubsa, o biri oxun səviyyəsini əsas götürürük.
+            if (B.Z0>B.Z1) B.Z0=B.Z1;
+            else B.Z1=B.Z0;
+        }
+    }
+    if (B.Z0 > 1e8 || B.Z1 > 1e8) { B.Body->SetVisibility(false); for (auto& W : B.Wheel) W->SetVisibility(false); return; } if (!B.Body->IsVisible()) { B.Body->SetVisibility(true); for (auto& W : B.Wheel) W->SetVisibility(true); }
 	const FVector P0(F0.X, F0.Y, B.Z0), P1(F1.X, F1.Y, B.Z1), Y = (P0 - P1).GetSafeNormal(); const FQuat Q = FRotationMatrix::MakeFromYZ(Y, FVector::UpVector).ToQuat(); const FVector O = (P0 + P1) / 2; B.Mid = O; B.Body->SetWorldLocationAndRotation(O, Q); B.Box->SetWorldLocationAndRotation(O + FVector(0, 0, 175), Q); B.Spin = FMath::Fmod(B.Spin + B.V / Radius * Dt, UE_TWO_PI);
 	const FVector2f Ah = PointAt(L, B.S + 3) - PointAt(L, B.S); const float Turn = FMath::Clamp(FMath::Atan2(D.X * Ah.Y - D.Y * Ah.X, D.X * Ah.X + D.Y * Ah.Y) * 1.6f, -.7f, .7f); for (int32 I = 0; I < 4; I++) { const bool bLeft = I % 2 == 0, bFront = I < 2; const FVector At((bLeft ? 1 : -1) * 108, bFront ? 310 : -298, Radius * 100); B.Wheel[I]->SetWorldLocationAndRotation(O + Q.RotateVector(At), Q * FQuat(FVector::UpVector, bFront ? Turn : 0) * FQuat(FVector::ForwardVector, -B.Spin) * FQuat(FVector::UpVector, bLeft ? UE_PI : 0)); }
 }
