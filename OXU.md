@@ -36,6 +36,13 @@ Oynamaq: `Oyna.bat` (hazır oyunu açır: `Oyun\Windows\Baku.exe`).
 Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D:\...`) yazmayın. Unreal başqa yerdədirsə: `$env:BAKU_UE`. Blender üçün (`autos.sh`): `BLENDER`.
 `Generator` qovluğu Unity layihəsinin nüsxəsidir. `D:\BakuGame` dəyişmir.
 
+## Avtobus modelləri və marşrutlar
+
+- Modellər Blender 5.3 ilə yığılır, istifadəçinin verdiyi fotolara görə. Boya: `Generator/Tools/buses/boya.ps1`. Kuzov: `blender.exe -b -P Generator/Tools/buses/avtobus.py -- bakubus -yaz` (`faiqoglu`, `sade`). Şəkil: sonuna `ad.png` yazın, `BAX=sol,sag,arxa,ust`.
+- Unreal-a köçürmə: `Baku/Scripts/import_bus.py`.
+- Marşrutlar: `node --max-old-space-size=6000 Generator/Tools/bus.js` → `BakuData/bus.json`. Hansı nömrə hansı şirkətindir: `Generator/Tools/buses/dasiyicilar.json` (AYNA-nın rəsmi siyahısı, 27.12.2026). Sumqayıtın şəhər xətləri ayrıdır.
+- Zavod nişanları (BMC, ISUZU) və real reklamlar bilərəkdən qoyulmayıb.
+
 ## Avtobus zolaqları və küçə hərəkəti
 
 - Zolaqların yeri realdır: OpenStreetMap-də `lanes:bus`, `busway`, `bus:lanes` yazıları. `node --max-old-space-size=6000 Generator/Tools/busLanes.cjs` onları `BakuData/busLanes.json` faylına yazır (45 km). `world.js`-dən sonra yenidən işlədin.

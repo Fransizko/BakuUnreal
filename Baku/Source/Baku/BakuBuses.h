@@ -14,7 +14,7 @@ public:
 	virtual void Tick(float Delta) override;
 	static ABakuBuses* Get(const UObject* World);
 	/** Middles of the drawn buses, so that the street cars keep their distance. */
-	static TArray<FVector> Where;
+	static TArray<FVector> Where; /** Onların duruşu və şirkəti (1 BakuBus, 2 Xaliq Faiqoğlu, 0 digər), Where ilə eyni sırada. */ static TArray<TPair<FQuat, int32>> Which;
 	/** Next arrivals at the stop beside this place: "6  Azadlıq prospekti m/st" and seconds to wait. False if there is no stop. */
 	bool Arrivals(const FVector& At, FString& Stop, TArray<TPair<FString, int32>>& Next) const;
 	/** Seconds since midnight the buses go by. */

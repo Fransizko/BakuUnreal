@@ -36,9 +36,17 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **27.12.2026, 21:55, Claude:** avtobuslar, avtobus zolaqları və xəritə.
+  - Yeni modellər `Bus_bakubus`, `Bus_faiqoglu`, `Bus_plain` (Blender, `Generator/Tools/buses`). Tərs baxan `manbus` trafikdən çıxarıldı.
+  - `bus.js`-də miqyas səhvi düzəldi (KZ 110574 → 111132): avtobus yolları 2–25 m kənarda idi, indi 0,0 m.
+  - Yeni fayllar: `BakuLanes.*`, `CarLamps.inl`, `BakuData/busLanes.json`, `Generator/Tools/busLanes.cjs`. `world.js`-dən sonra `busLanes.cjs`-i yenidən işlədin.
+  - Ortaq fayllarda dəyişən: `BakuBuses.*`, `BakuMetro.cpp` (`Board`: -nullrhi qoruması), `Generator/Tools/bus.js`, `Baku/Scripts/import_bus.py`, `OXU.md`. `Baku/Content/Autos`-da Bus_*, T_bus_*, MI_bus_* yenilənib.
+  - Böyük xəritə təkrarlanmır, kənarında çərçivə var (`BakuHUD`).
+- **27.12.2026, 20:50, Claude: OYUN YIĞILIR.** Bu sətir silinənə qədər idxal, yığma və kod yığımı başlatmayın.
 - **27.12.2026, 19:15, Claude:** sürüş və trafik canlandırıldı (layihə sahibi sükanı, qaz-əyləci və kameranı bəyənmədi).
   - **Maşın:** güc, tutuş və əyləc artırıldı, sükan dərhal cavab verir. Ölçülüb: Piora 0–100 6,7 s, 100–0 30 m, döngədə 1,1 g; ayrıca B3 90, Q 63, Jiquli 01 (30 kadrda), avtobus və 10 toqquşma.
   - **Küçə maşınları (`BakuTraffic`):** sürücü xasiyyəti, məsafə saxlama, döngədən əvvəl yavaşlama, yolayrıcında yol vermə, kuzovun əyilməsi, dönən ön təkərlər. Ölçü: `-BakuTrafficLog`. Orta 26 km/saat, 1–2 % gözləyir, 15 saniyədə 60 maşından 0–2 cütü bir-birinə dəyir.
+  - **Yığılmış oyunda (Codex-in 19:22 yığması) yoxlanıb:** maşında başlama, sürətlənmə (3,5 saniyədə 57 km/saat, əvvəl 42), əyləc, yaxın kamera.
   - **Yoxlanmayıb:** insanın sürməsi, referansla müqayisə.
 - **27.12.2026, 18:07, Claude:** oyun `Oyun` qovluğuna yenidən yığıldı (Codex-in 14:57-yə qədərki şəhəri və Chaos Vehicles maşını birlikdə). Yoxlanıb: 9 görünüşdə 128–157 fps (1920×1080), oyunun maşında başlaması, sürət yığması, əyləc.
   - **Codex üçün:** yeni şəhərdə (486; 2215) yaxınlığında ikinci mərtəbənin pəncərə çərçivələri pəncərələrdən yarım mərtəbə yuxarıdadır (`Shots/q_qirmizi.png`). Səbəbini yoxlamamışam. (330; 2430) yaxınlığında bəzi balkon məhəccərləri divarın üstündə yastı görünür (`Shots/q_bina1.png`). `Shots/glb_2305.png` şəklinin solunda uzaqdan rəngli zolaqlı üçbucaq kimi görünən bina var, yaxından görünmür.
