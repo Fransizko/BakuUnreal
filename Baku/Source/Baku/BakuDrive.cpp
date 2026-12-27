@@ -55,9 +55,12 @@ static EVehicleDifferential AxleOf(const FString& Id)
 /** Köhnə maşınlarda ABS və dartı nəzarəti olmayıb. */
 bool UBakuDrive::Plain(const FString& Id) { static const TSet<FString> L = { TEXT("2101"), TEXT("2106b"), TEXT("2107"), TEXT("2109"), TEXT("2110"), TEXT("niva"), TEXT("volga"), TEXT("gazelle"), TEXT("nexia"), TEXT("matiz") }; return L.Contains(Id); }
 
+/** Oyundakı güc, kVt/ton. Əsl göstəricidən canlıdır: adi maşın 100-ə 7-9 saniyəyə çatır, güclü maşınlar yenə ondan xeyli irəlidədir. */
+static float Might(const Baku::FCarModel& M) { return M.Mass > 6000 ? M.Power * 1.5f : FMath::Min(46 + M.Power * .92f, 260.f); }
+
 void UBakuDrive::Build(int32 InModel, const FVector (&At)[4], const FVector& Middle)
 {
-	const auto& M = Baku::City().Cars[InModel]; Model = InModel; const float Kg = M.Mass, Watts = Kg * M.Power, G = 9.81f; const bool bPlain = Plain(M.Id);
+	const auto& M = Baku::City().Cars[InModel]; Model = InModel; const float Kg = M.Mass, Strong = Might(M), Watts = Kg * Strong, G = 9.81f; const bool bPlain = Plain(M.Id);
 	// kütlə və hava müqaviməti
 	Mass = Kg; bEnableCenterOfMassOverride = true; CenterOfMassOverride = Middle; ChassisWidth = M.Width * 100; ChassisHeight = M.Height * 88; DragCoefficient = M.Height > 1.65f ? .38f : .31f; DownforceCoefficient = .08f; InertiaTensorScale = FVector(1.15f, 1.05f, 1); SleepThreshold = 0; /* Chaos yatmış skeletsiz maşını oyada bilmir */
 	// yükün oxlara bölünməsi: ağırlıq mərkəzinin oxlara məsafəsindən
@@ -69,17 +72,17 @@ void UBakuDrive::Build(int32 InModel, const FVector (&At)[4], const FVector& Mid
 		const bool bFront = Axle == 0; auto* W = GetMutableDefault<UChaosVehicleWheel>(bFront ? UBakuFrontWheel::StaticClass() : UBakuRearWheel::StaticClass()); const float Load = Kg * G * (bFront ? FrontShare : 1 - FrontShare) / 2;
 		W->Offset = FVector::ZeroVector; W->WheelRadius = M.Radius * 100; W->WheelWidth = FMath::Clamp(M.Radius * 62, 16.f, 30.f); W->WheelMass = 14 + Kg * .006f; W->MaxSteerAngle = bFront ? Lock : 0;
 		// asqı: sakit duranda yay 11 sm sıxılır (təxminən 1,5 Hs); yük maşınlarında daha sərtdir
-		const float Sag = Kg > 6000 ? 8 : 11; W->SuspensionMaxDrop = Sag; W->SuspensionMaxRaise = 9; W->SpringRate = Load / Sag; W->SpringPreload = 0; W->SuspensionDampingRatio = .62f; W->WheelLoadRatio = .8f; W->RollbarScaling = bFront ? .45f : .3f; W->SuspensionSmoothing = 0;
+		const float Sag = Kg > 6000 ? 8 : 10; W->SuspensionMaxDrop = Sag; W->SuspensionMaxRaise = 9; W->SpringRate = Load / Sag; W->SpringPreload = 0; W->SuspensionDampingRatio = .62f; W->WheelLoadRatio = .8f; W->RollbarScaling = bFront ? .75f : .55f; W->SuspensionSmoothing = 0;
 		// tutuş: arxa bir az artıqdır ki, maşın öz-özünə fırlanmasın. Yolun materialı 0,7 verir.
-		const float Mu = (bFront ? 1.09f : 1.17f) * (Kg > 6000 ? .7f : bPlain ? .86f : 1.f); W->FrictionForceMultiplier = Mu / .7f; W->SideSlipModifier = .95f; W->SlipThreshold = 60; W->SkidThreshold = 60;
+		const float Mu = (bFront ? 1.5f : 1.62f) * (Kg > 6000 ? .62f : bPlain ? .9f : 1.f); W->FrictionForceMultiplier = Mu / .7f; W->SideSlipModifier = .95f; W->SlipThreshold = 60; W->SkidThreshold = 60;
 		auto* Slip = W->LateralSlipGraph.GetRichCurve(); Slip->Reset(); const float Side = Load * Mu / 100; for (const FVector2f& K : { FVector2f(0, 0), FVector2f(1.5f, .36f), FVector2f(3, .64f), FVector2f(4.5f, .83f), FVector2f(6, .94f), FVector2f(8, 1.f), FVector2f(12, .97f), FVector2f(20, .9f), FVector2f(30, .85f) }) Slip->AddKey(K.X, K.Y * Side * 1.12f);
 		// əyləc: ABS-li maşın tam basanda tutuşun həddinə çatır, köhnəsi ondan bir az əvvəl qalır
-		const float Stop = Kg * (bPlain ? 8.9f : 14.f) * (bFront ? .64f : .36f) / 2 * M.Radius; W->MaxBrakeTorque = Stop; W->MaxHandBrakeTorque = bFront ? 0 : Load * 3.2f * M.Radius; W->bABSEnabled = !bPlain; W->bTractionControlEnabled = !bPlain; W->MaxWheelspinRotation = 30;
+		const float Stop = Kg * (Kg > 6000 ? 10.f : bPlain ? 12.5f : 20.f) * (bFront ? .64f : .36f) / 2 * M.Radius; W->MaxBrakeTorque = Stop; W->MaxHandBrakeTorque = bFront ? 0 : Load * 3.2f * M.Radius; W->bABSEnabled = !bPlain; W->bTractionControlEnabled = !bPlain; W->MaxWheelspinRotation = 30;
 	}
 	// mühərrik: güc modeldən, moment onun döngüsündən hesablanır
-	const float K = FMath::Clamp(FMath::Pow(M.Power / 70, .4f), .7f, 1.6f), Peak = 5800, Red = 6500; EngineSetup.MaxRPM = Red; EngineSetup.EngineIdleRPM = 850; EngineSetup.EngineBrakeEffect = .07f; EngineSetup.EngineRevUpMOI = 1.2f; EngineSetup.EngineRevDownRate = 2600; EngineSetup.MaxTorque = Watts / (.88f * Peak * UE_TWO_PI / 60);
+	const float K = FMath::Clamp(FMath::Pow(Strong / 105, .4f), .7f, 1.6f), Peak = 5800, Red = 6500; EngineSetup.MaxRPM = Red; EngineSetup.EngineIdleRPM = 850; EngineSetup.EngineBrakeEffect = .1f; EngineSetup.EngineRevUpMOI = 1.2f; EngineSetup.EngineRevDownRate = 2600; EngineSetup.MaxTorque = Watts / (.88f * Peak * UE_TWO_PI / 60);
 	auto* T = EngineSetup.TorqueCurve.GetRichCurve(); T->Reset(); for (const FVector2f& P : { FVector2f(0, .62f), FVector2f(1000, .7f), FVector2f(2000, .86f), FVector2f(3500, 1.f), FVector2f(4600, .98f), FVector2f(5800, .88f), FVector2f(6500, .72f) }) T->AddKey(P.X, P.Y);
-	static const float Top[] = { 0, 44, 80, 120, 160, 208 }; auto& X = TransmissionSetup; X.bUseAutomaticGears = false; X.bUseAutoReverse = false; X.FinalRatio = 4; X.GearChangeTime = M.Power > 110 ? .14f : .24f; X.TransmissionEfficiency = .9f; X.ChangeUpRPM = Peak; X.ChangeDownRPM = 1800; X.ForwardGearRatios.Reset(); X.ReverseGearRatios.Reset();
+	static const float Top[] = { 0, 44, 80, 120, 160, 208 }; auto& X = TransmissionSetup; X.bUseAutomaticGears = false; X.bUseAutoReverse = false; X.FinalRatio = 4; X.GearChangeTime = M.Power > 110 ? .1f : .16f; X.TransmissionEfficiency = .9f; X.ChangeUpRPM = Peak; X.ChangeDownRPM = 1800; X.ForwardGearRatios.Reset(); X.ReverseGearRatios.Reset();
 	auto Ratio = [&](float Kmh) { return Peak * UE_TWO_PI / 60 * M.Radius / (Kmh / 3.6f) / 4; }; for (int32 I = 1; I <= Gears; I++) { Shift[I] = Top[I] * K; X.ForwardGearRatios.Add(Ratio(Shift[I])); } X.ReverseGearRatios.Add(Ratio(42 * K));
 	DifferentialSetup.DifferentialType = AxleOf(M.Id); DifferentialSetup.FrontRearSplit = .5f;
 	// sükanın bucağını sürücü verir (Drive), Chaos onu daha dəyişmir

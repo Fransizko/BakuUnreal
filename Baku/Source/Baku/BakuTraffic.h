@@ -30,7 +30,7 @@ public:
 	void ParkBlock(int32 Block); void ClearBlock(int32 Block);
 	UPROPERTY(EditAnywhere, Category = "Baku") int32 Count = 60;
 private:
-	struct FMover { int32 Model = 0, Edge = -1, Lane = 0, Index = 0; bool bIn = false; float BrakeTime = 0, Speed = 0, Cruise = 10, Spin = 0, Blocked = 0, Retry = 0; FLinearColor Color = FLinearColor::White; FVector Pos = FVector(0, 0, -1e6); FQuat Rot = FQuat::Identity; FVector Up = FVector::UpVector; double Road = 1e9; };
+	struct FMover { int32 Model = 0, Edge = -1, Lane = 0, Index = 0; bool bIn = false; float BrakeTime = 0, Zeal = .5f /* 0 sakit, 1 tələsən sürücü */, Rate = 0 /* dönmə, rad/s */, Push = 0 /* sürətlənmə, m/s2 */; int32 Then = -1 /* növbəti küçə */; float Speed = 0, Cruise = 10, Spin = 0, Blocked = 0, Retry = 0; FLinearColor Color = FLinearColor::White; FVector Pos = FVector(0, 0, -1e6); FQuat Rot = FQuat::Identity; FVector Up = FVector::UpVector; double Road = 1e9; };
 	struct FSlot { FVector Pos; FQuat Rot; int32 Model, Index; FLinearColor Color; bool bTaken = false; };
 	struct FSet { TObjectPtr<class UInstancedStaticMeshComponent> Body, Wheel; int32 Num = 0; TArray<FTransform> WasBody, WasWheel; };
 	struct FParked { TArray<FSlot> Slots; TArray<FSet> Sets; };
@@ -38,10 +38,10 @@ private:
 	UPROPERTY() TArray<TObjectPtr<class UInstancedStaticMeshComponent>> Keep; UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> Boxes; UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> ParkBoxes; UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> Lamps;
     UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> BrakeBars;
     TArray<FVector> RearGlass;
-	UPROPERTY() TArray<TObjectPtr<class ABakuCar>> Loose; TArray<TWeakObjectPtr<class ABakuCar>> Others; float NextOthers = 0; void Wake(); class ABakuCar* Free(int32 Model, const FLinearColor& Color, const FVector& Foot, const FQuat& Rot, const FVector& Velocity);
+	UPROPERTY() TArray<TObjectPtr<class ABakuCar>> Loose; TArray<TWeakObjectPtr<class ABakuCar>> Others; float NextOthers = 0; void Wake(); void Report(float Dt); class ABakuCar* Free(int32 Model, const FLinearColor& Color, const FVector& Foot, const FQuat& Rot, const FVector& Velocity);
 	float NextBoxes = 0; TArray<int32> LampState;
 	FVector Focus() const; FVector PlayerCar() const; FVector LaneAt(int32 Edge, const FVector& At, int32 Lane) const; FVector Gate(int32 Edge, bool bEnd, int32 Lane) const; bool Spawn(int32 I, float Near); int32 Next(int32 Edge); float Closed(int32 Edge, float Remaining, float Speed) const; int32 Pick(bool bBus, float MaxLength);
-	FSet MakeSet(int32 Model, bool bParked); void WheelsOf(const FTransform& T, int32 Model, float Spin, TArray<FTransform>& Out) const; void Lights(); void Hide(FParked& Pk, FSlot& S); FSlot* Closest(const FVector& At, float Reach, int32* Block = nullptr); static uint32 NameOf(const FVector& P) { return HashCombine(GetTypeHash(FMath::RoundToInt32(P.X / 50)), GetTypeHash(FMath::RoundToInt32(P.Y / 50))); }
+	FSet MakeSet(int32 Model, bool bParked); void WheelsOf(const FTransform& T, int32 Model, float Spin, TArray<FTransform>& Out, float Steer = 0) const; void Lights(); void Hide(FParked& Pk, FSlot& S); FSlot* Closest(const FVector& At, float Reach, int32* Block = nullptr); static uint32 NameOf(const FVector& P) { return HashCombine(GetTypeHash(FMath::RoundToInt32(P.X / 50)), GetTypeHash(FMath::RoundToInt32(P.Y / 50))); }
 };
 
 /** Sun, sky and lamps for day, dusk and night. */

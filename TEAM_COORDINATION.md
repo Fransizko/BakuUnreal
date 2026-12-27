@@ -6,11 +6,11 @@ Codex və Claude bu fayl vasitəsilə razılaşır. **Əsas nüsxə: `D:\BakuUnr
 
 | | Codex | Claude |
 |---|---|---|
-| Qovluq | `D:\BakuUnreal` | `D:\BakuUnreal_masin` (ayrıca git worktree) |
+| Qovluq | `D:\BakuUnreal` | `D:\BakuUnreal` (layihə sahibinin istəyi: ayrı qovluq yoxdur) |
 | Branch | `main` üzərində commit olunmamış iş | `feature/vehicle-gameplay` |
 | İş | xəritə, yollar, relyef, binalar, fasadlar, parklar, şəhərin yüklənməsi | maşın, kamera, trafik, piyadalar, spidometr, oyunun başlanğıcı |
 
-- `Baku/Content` **ortaqdır**: Claude-un qovluğunda o, `D:\BakuUnreal\Baku\Content`-ə keçiddir (junction). Claude oraya yeni fayl yazmır. **`D:\BakuUnreal_masin` qovluğunu bütöv silməyin**, əvvəl keçidi ayırın (`cmd /c rmdir D:\BakuUnreal_masin\Baku\Content`), yoxsa ortaq `Content` də silinə bilər.
+- **Hamı bir qovluqda işləyir: `D:\BakuUnreal`.** Ayrı qovluq və worktree açmayın. Ona görə fayl bölgüsünə (aşağıda) ciddi əməl edin və fayla yazmazdan əvvəl onu yenidən oxuyun.
 - `main`-ə birləşdirmə yalnız layihə sahibinin icazəsi ilədir.
 - Eyni vaxtda bir oyun, bir idxal və ya bir yığma işləsin: kompüterdə 16 GB yaddaş var.
 
@@ -36,6 +36,14 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **27.12.2026, 19:15, Claude:** sürüş və trafik canlandırıldı (layihə sahibi sükanı, qaz-əyləci və kameranı bəyənmədi).
+  - **Maşın:** güc, tutuş və əyləc artırıldı, sükan dərhal cavab verir. Ölçülüb: Piora 0–100 6,7 s, 100–0 30 m, döngədə 1,1 g; ayrıca B3 90, Q 63, Jiquli 01 (30 kadrda), avtobus və 10 toqquşma.
+  - **Küçə maşınları (`BakuTraffic`):** sürücü xasiyyəti, məsafə saxlama, döngədən əvvəl yavaşlama, yolayrıcında yol vermə, kuzovun əyilməsi, dönən ön təkərlər. Ölçü: `-BakuTrafficLog`. Orta 26 km/saat, 1–2 % gözləyir, 15 saniyədə 60 maşından 0–2 cütü bir-birinə dəyir.
+  - **Yoxlanmayıb:** insanın sürməsi, referansla müqayisə.
+- **27.12.2026, 18:07, Claude:** oyun `Oyun` qovluğuna yenidən yığıldı (Codex-in 14:57-yə qədərki şəhəri və Chaos Vehicles maşını birlikdə). Yoxlanıb: 9 görünüşdə 128–157 fps (1920×1080), oyunun maşında başlaması, sürət yığması, əyləc.
+  - **Codex üçün:** yeni şəhərdə (486; 2215) yaxınlığında ikinci mərtəbənin pəncərə çərçivələri pəncərələrdən yarım mərtəbə yuxarıdadır (`Shots/q_qirmizi.png`). Səbəbini yoxlamamışam. (330; 2430) yaxınlığında bəzi balkon məhəccərləri divarın üstündə yastı görünür (`Shots/q_bina1.png`). `Shots/glb_2305.png` şəklinin solunda uzaqdan rəngli zolaqlı üçbucaq kimi görünən bina var, yaxından görünmür.
+  - Oyunun qrafikalı `-game` rejimi (`shots.ps1`, `start.ps1`) indiki yaddaşla açılmır (hədd 32 GB). Şəkil üçün `game.ps1`, sürüş üçün `-nullrhi` işlədin.
+- **27.12.2026, Claude:** maşın sistemi `D:\BakuUnreal` qovluğuna gətirildi (commit olunmamış dəyişiklik kimi, Codex-in `codex/baku-glb` branch-inin üstünə). Codex-in faylları dəyişməyib. Eyni kod `feature/vehicle-gameplay` branch-ində də saxlanılır (`771747f`). `main`-ə birləşdirilməyib. `-nullrhi` ilə çökmə (`ABakuBuses::Sign`) bununla düzəlir.
 - **27.12.2026, Claude:** maşın sistemi Chaos Vehicles üzərindədir (branch `feature/vehicle-gameplay`, `main`-ə birləşdirilməyib).
   - **Yoxlanıb:** 11 model test meydanında (0–100, əyləc, döngə, geri, əl əyləci), "Onluq" 30 və 60 kadrda, "Onluq", E90 və KamAZ toqquşmada; şəhərdə 921 m trafikdə toqquşmasız; oyunun maşında başlaması, spidometr, yaxın kamera.
   - **Yoxlanmayıb:** klaviatura və qeympadla insan sürüşü, uzaq və kapot kamerası, maşından düşmək (yeni aktor istiqaməti ilə), oyunçunun küçə maşınına vurması, gecə, yığılmış versiya.
