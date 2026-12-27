@@ -36,6 +36,14 @@ Oynamaq: `Oyna.bat` (hazır oyunu açır: `Oyun\Windows\Baku.exe`).
 Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D:\...`) yazmayın. Unreal başqa yerdədirsə: `$env:BAKU_UE`. Blender üçün (`autos.sh`): `BLENDER`.
 `Generator` qovluğu Unity layihəsinin nüsxəsidir. `D:\BakuGame` dəyişmir.
 
+## Maşın sürüşü (Chaos Vehicles)
+
+- `BakuDrive.*`: mühərrik, ötürücü, asqı, təkər tutuşu. Ölçülər modeldən gəlir (`BakuData/cars.json`: kütlə, güc, təkər, oxlar). Çəkən ox və ABS olmayan köhnə maşınlar faylın əvvəlindəki siyahılardadır.
+- `BakuCar.*`: pedal, sükan, kamera, işıqlar. Maşın aktorunun burnu +X-dir, modellərin burnu +Y, çevirmə `ABakuCar::Stand`.
+- Oyun maşında başlayır (`ABakuWalker::StartInCar`): sonuncu yer və sonuncu maşın yadda qalır. Piyada başlamaq: `-BakuOnFoot`, başqa maşın: `-StartCar=e90`.
+- **İdarə:** W/S qaz və əyləc, A/D sükan, Space əl əyləci, V kamera (yaxın, uzaq, kapot), R boş yerə qoy, H siqnal, E düş.
+- **Yoxlama:** `car.ps1 -model 29` (şəkilsiz, 0–100, əyləc, döngə, toqquşma), `start.ps1` (oyunun başlanğıcı), `drive.ps1 -extra "-nullrhi -DriveTime=55"` (trafikdə sürüş). Oynamaq: `Sinaq.bat`.
+
 ## Yoxlama
 - `blender -b -P Generator/Tools/look3d.py -- ad,x,hündürlük,z,hədəf_x,hədəf_h,hədəf_z`: hazır bölgənin şəkli, Unreal açmadan (`Shots/bax`).
 - `metro.ps1`: metro səfəri və 27 zal. `node Generator/Tools/stale.js`: layihədə artıq qalan parçalar.

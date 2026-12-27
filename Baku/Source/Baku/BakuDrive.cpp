@@ -98,7 +98,10 @@ void UBakuDrive::SetupVehicle(TUniquePtr<Chaos::FSimpleWheeledVehicle>& PVehicle
 void UBakuDrive::Drive(float Gas, float Brake, float Angle, bool bHand, int32 InGear)
 {
 	if (UpdatedPrimitive && (Gas > .01f || FMath::Abs(Angle) > 1) && !UpdatedPrimitive->RigidBodyIsAwake()) UpdatedPrimitive->WakeRigidBody();
-	SetThrottleInput(FMath::Clamp(Gas, 0.f, 1.f)); SetBrakeInput(FMath::Clamp(Brake, 0.f, 1.f)); SetSteeringInput(FMath::Clamp(Angle / Lock, -1.f, 1.f)); SetHandbrakeInput(bHand); if (GetTargetGear() != InGear) SetTargetGear(InGear, InGear < 0 || GetTargetGear() < 0);
+	SetThrottleInput(FMath::Clamp(Gas, 0.f, 1.f)); SetBrakeInput(FMath::Clamp(Brake, 0.f, 1.f)); SetSteeringInput(FMath::Clamp(Angle / Lock, -1.f, 1.f)); SetHandbrakeInput(bHand);
+	// əl əyləci arxa təkərləri doğrudan bağlasın: ABS həmin anda onlara qarışmır
+	if (bHand != bPulled && Model >= 0) { bPulled = bHand; if (!Plain(Baku::City().Cars[Model].Id)) for (int32 I = 2; I < Wheels.Num(); I++) SetABSEnabled(I, !bHand); }
+	 if (GetTargetGear() != InGear) SetTargetGear(InGear, InGear < 0 || GetTargetGear() < 0);
 }
 int32 UBakuDrive::Touching() const { int32 N = 0; for (int32 I = 0; I < Wheels.Num(); I++) if (GetWheelState(I).bInContact) N++; return N; }
 float UBakuDrive::Sliding() const

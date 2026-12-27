@@ -46,5 +46,5 @@ protected:
 	virtual TUniquePtr<Chaos::FSimpleWheeledVehicle> CreatePhysicsVehicle() override;
 	virtual void SetupVehicle(TUniquePtr<Chaos::FSimpleWheeledVehicle>& PVehicle) override;
 private:
-	int32 Model = -1; float Shift[6] = { 0, 44, 80, 120, 160, 400 };
+	bool bPulled = false; int32 Model = -1; float Shift[6] = { 0, 44, 80, 120, 160, 400 };
 };

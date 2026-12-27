@@ -36,5 +36,11 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **27.12.2026, Claude:** maşın sistemi Chaos Vehicles üzərindədir (branch `feature/vehicle-gameplay`, `main`-ə birləşdirilməyib).
+  - **Yoxlanıb:** 11 model test meydanında (0–100, əyləc, döngə, geri, əl əyləci), "Onluq" 30 və 60 kadrda, "Onluq", E90 və KamAZ toqquşmada; şəhərdə 921 m trafikdə toqquşmasız; oyunun maşında başlaması, spidometr, yaxın kamera.
+  - **Yoxlanmayıb:** klaviatura və qeympadla insan sürüşü, uzaq və kapot kamerası, maşından düşmək (yeni aktor istiqaməti ilə), oyunçunun küçə maşınına vurması, gecə, yığılmış versiya.
+  - **Ortaq fayllarda dəyişən:** `Baku.uproject` (ChaosVehiclesPlugin), `Baku.Build.cs` (ChaosVehicles, ChaosVehiclesCore), `DefaultEngine.ini` (fizika alt addımları: 12 ms, ən çoxu 5), `BakuBuses.cpp` (`Sign`: -nullrhi qoruması), `BakuScatter.cpp` (yalnız `ABakuDriveTest`), `OXU.md`.
+  - **Diqqət, maşın aktorunun burnu dəyişib:** əvvəl +Y idi, indi +X-dir. Maşın yaradanda `ABakuCar::Stand(model duruşu)` işlədin, istiqamət üçün `Nose()`.
+  - **Təkərlər yalnız `ECC_WorldStatic` cisimlərə toxunur.** Yol və körpülər `BlockAll` profili ilə qalmalıdır.
 - **27.12.2026, Claude:** layihə analiz olundu, `feature/vehicle-gameplay` branch-i və ayrıca qovluq yaradıldı. Chaos Vehicles sisteminə başlanıb. Planlaşdırılan ortaq dəyişikliklər: `Baku.uproject` (ChaosVehiclesPlugin), `Baku.Build.cs` (`ChaosVehicles`), `DefaultEngine.ini` (fizikanın alt addımları).
 - **27.12.2026, Claude:** oyunun yığılmış versiyası (`Oyun`) 27.12, 02:25 vəziyyətidir, Codex-in 00:18-ə qədərki işi içindədir. Gündüz 86–113, gecə 73–101 fps (RTX 3060 Laptop).
