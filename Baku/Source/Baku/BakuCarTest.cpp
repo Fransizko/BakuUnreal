@@ -1,5 +1,7 @@
 #include "BakuCarTest.h"
 #include "BakuCar.h"
+#include "UnrealClient.h"
+#include "Kismet/GameplayStatics.h"
 #include "BakuCity.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -51,4 +53,14 @@ void ABakuCarTest::Tick(float Delta)
 		Car->TestGas = T < 3 ? .6f : -.5f; Mark = FMath::Max(Mark, (float)P.Z - (float)Base.Z); if (Other) Sum = FMath::Max(Sum, Other->GetActorLocation().Z - Base.Z); Peak = FMath::Max(Peak, FMath::Abs(V.Z)); if (T > 6) { Say(FString::Printf(TEXT("crash %s: %s, highest middle %.0f cm, other car %.0f cm, up speed %.1f m/s, tilt %.0f deg, hardest push %.1f m/s"), Q.Name, Car->Worst > 0 ? TEXT("hit") : TEXT("MISSED"), Mark, Sum, Peak, Tilt, Car->Worst)); Next(40); }
 	} break;
 	}
+}
+
+void ABakuStartTest::Tick(float Delta)
+{
+	Super::Tick(Delta); auto* Car = Cast<ABakuCar>(UGameplayStatics::GetPlayerPawn(this, 0)); T += Delta; if (Step > 0) { Sum += Delta; Frames++; } auto Shot = [](const TCHAR* N) { FScreenshotRequest::RequestScreenshot(Baku::Shots() / N, true, false); };
+	auto Tell = [&](const TCHAR* W) { const FVector P = Car ? Car->GetActorLocation() : FVector::ZeroVector; UE_LOG(LogTemp, Display, TEXT("BAKU START %s: %s at %.0f, %.0f, %.0f km/h, gear %d, up %.2f"), W, Car ? *Car->ModelName() : TEXT("NOT IN A CAR"), -P.X / 100, P.Y / 100, Car ? Car->SpeedKmh() : 0, Car ? Car->GearNow() : 0, Car ? Car->GetActorUpVector().Z : 0); if (Car) UE_LOG(LogTemp, Display, TEXT("BAKU START %s"), *Car->Tyres()); };
+	if (Step == 0 && T > 12) { Step = 1; Tell(TEXT("standing")); Shot(TEXT("start1.png")); if (Car) Car->bTest = true; }
+	if (Step == 1 && T > 13 && Car) { Car->TestGas = T < 18.5f ? .85f : T < 20 ? 0 : -1; if (T > 16.5f && Sum > 0 && Sum < 1e5f) { Step = 2; Tell(TEXT("driving")); Shot(TEXT("start2.png")); } }
+	if (Step == 2 && Car) { Car->TestGas = T < 18.5f ? .85f : T < 20 ? 0 : -1; if (T > 20.6f) { Step = 3; Tell(TEXT("braking")); Shot(TEXT("start3.png")); } }
+	if ((Step == 3 && T > 23) || T > 30) { Tell(TEXT("end")); UE_LOG(LogTemp, Display, TEXT("BAKU START DONE, average %.0f fps"), Frames / FMath::Max(Sum, .01f)); FPlatformMisc::RequestExit(false); SetActorTickEnabled(false); }
 }

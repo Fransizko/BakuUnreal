@@ -25,11 +25,12 @@ void ABakuController::Apply(bool bSave)
 }
 FString ABakuController::Video() { const auto V = FBakuVideo::Get(); return FString::Printf(TEXT("card %d of %d MB, game %d of %d"), V.All, V.Card, V.Mine, V.Budget); }
 void ABakuController::Tick(float Delta) { Super::Tick(Delta); if ((NextLook -= Delta) < 0) { NextLook = .5f; Fit(); } if ((NextKeep -= Delta) < 0) { NextKeep = 15; Keep(); } }
-static bool Testing() { const TCHAR* L = FCommandLine::Get(); for (const TCHAR* K : { TEXT("BakuShots="), TEXT("BakuDrive"), TEXT("BakuWalk"), TEXT("BakuMetroTest"), TEXT("BakuCarTest"), TEXT("BakuParade"), TEXT("BakuFresh"), TEXT("BayilPreview"), TEXT("MerkezPreview") }) if (FCString::Stristr(L, K)) return true; return false; }
+bool ABakuController::Testing() { const TCHAR* L = FCommandLine::Get(); for (const TCHAR* K : { TEXT("BakuShots="), TEXT("BakuDrive"), TEXT("BakuWalk"), TEXT("BakuMetroTest"), TEXT("BakuCarTest"), TEXT("BakuParade"), TEXT("BakuFresh"), TEXT("BakuStartTest"), TEXT("BayilPreview"), TEXT("MerkezPreview") }) if (FCString::Stristr(L, K)) return true; return false; }
 void ABakuController::EndPlay(const EEndPlayReason::Type Why) { Keep(); Super::EndPlay(Why); }
 void ABakuController::Keep()
 {
 	const APawn* P = GetPawn(); if (!P || !GConfig || Testing() || P->GetActorLocation().Z > 60000) return; if (auto* R = ABakuRooms::Get(this); R && R->Now) return; if (auto* G = ABakuWorld::Get(this); !G || !G->Solid(P->GetActorLocation())) return;
+	if (const auto* C = Cast<ABakuCar>(P)) GConfig->SetString(TEXT("Baku"), TEXT("LastCar"), *Baku::City().Cars[C->ModelIndex].Id, GGameUserSettingsIni);
 	GConfig->SetVector(TEXT("Baku"), TEXT("LastPlace"), P->GetActorLocation(), GGameUserSettingsIni); GConfig->Flush(false, GGameUserSettingsIni);
 }
 bool ABakuController::Last(FVector& Out)

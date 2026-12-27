@@ -5,6 +5,8 @@
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "BakuCar.h"
+#include "Misc/ConfigCacheIni.h"
+#include "TimerManager.h"
 #include "BakuCarTest.h"
 #include "BakuCity.h"
 #include "BakuGuide.h"
@@ -63,6 +65,7 @@ void ABakuWalker::BeginPlay()
 	Super::BeginPlay(); if (ABakuPeople::Dress(GetMesh(), 9)) { GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -91), FRotator(0, -90, 0)); GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 	{ FVector L; if (ABakuController::Last(L)) { const auto& C = Baku::City(); int32 B = -1; double BD = 4e8; for (int32 I = 0; I < C.Paths.Num(); I++) { const double D = FVector::DistSquared(C.Paths[I], L); if (D < BD) { BD = D; B = I; } } if (B >= 0) SetActorLocation(C.Paths[B] + FVector(0, 0, GetSimpleCollisionHalfHeight() + 25), false, nullptr, ETeleportType::TeleportPhysics); } }
 	if (auto* G = ABakuWorld::Get(this)) { G->Rush(GetActorLocation()); Hold(true); }
+	if (!FParse::Param(FCommandLine::Get(), TEXT("BakuOnFoot")) && !FParse::Param(FCommandLine::Get(), TEXT("BakuEmpty")) && (!ABakuController::Testing() || FParse::Param(FCommandLine::Get(), TEXT("BakuStartTest")))) GetWorldTimerManager().SetTimerForNextTick(this, &ABakuWalker::StartInCar);
 }
 static ABakuCar* CarNear(const AActor* Me, float Reach) { ABakuCar* B = nullptr; float BD = Reach; for (TActorIterator<ABakuCar> I(Me->GetWorld()); I; ++I) { const float D = FVector::Dist((*I)->GetActorLocation(), Me->GetActorLocation()); if (D < BD) { BD = D; B = *I; } } return B; }
 void ABakuWalker::Tick(float Delta)
@@ -80,7 +83,14 @@ void ABakuWalker::Use()
 	auto* PC = Cast<APlayerController>(GetController()); if (!PC) return; if (auto* Mt = ABakuMetro::Get(this); Mt && Mt->Use(this)) return; if (auto* R = ABakuRooms::Get(this)) { if (R->Now) { if (R->AtDoor(GetActorLocation())) R->Leave(this); return; } if (const auto* D = Baku::City().FrontNear(GetActorLocation(), 230)) { if (R->Enter(this, *D)) return; } }
 	ABakuCar* C = CarNear(this, 340);
 	if (!C) if (auto* T = Cast<ABakuTraffic>(UGameplayStatics::GetActorOfClass(this, ABakuTraffic::StaticClass()))) { int32 M; FLinearColor K; FTransform W; if (T->Take(GetActorLocation(), 330, M, K, W)) { W.AddToTranslation(FVector(0, 0, ABakuCar::Middle(M) + 2)); W = ABakuCar::Stand(W); C = GetWorld()->SpawnActorDeferred<ABakuCar>(ABakuCar::StaticClass(), W, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn); C->FinishSpawning(W); C->Setup(M, K); } }
-	if (!C) return; C->Driver = this; SetActorHiddenInGame(true); SetActorEnableCollision(false); GetCharacterMovement()->DisableMovement(); PC->Possess(C);
+	if (C) GetIn(C);
+}
+void ABakuWalker::GetIn(ABakuCar* C) { auto* PC = Cast<APlayerController>(GetController()); if (!PC) return; C->Driver = this; SetActorHiddenInGame(true); SetActorEnableCollision(false); GetCharacterMovement()->DisableMovement(); PC->Possess(C); }
+void ABakuWalker::StartInCar()
+{
+	const auto& L = Baku::City().Cars; if (!L.Num() || !GetController()) return; FString Id = TEXT("priorab"); if (GConfig) GConfig->GetString(TEXT("Baku"), TEXT("LastCar"), Id, GGameUserSettingsIni); FParse::Value(FCommandLine::Get(), TEXT("StartCar="), Id);
+	int32 M = L.IndexOfByPredicate([&](const auto& Q) { return Q.Id == Id; }); if (M < 0) M = FMath::Max(0, L.IndexOfByPredicate([](const auto& Q) { return Q.Id == TEXT("priorab"); })); FRandomStream R(M * 7 + 3);
+	const FTransform W(FQuat::Identity, GetActorLocation() + FVector(0, 0, 60)); auto* C = GetWorld()->SpawnActorDeferred<ABakuCar>(ABakuCar::StaticClass(), W, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn); C->FinishSpawning(W); C->Setup(M, Baku::PaintFor(L[M].Colors, R)); bHeld = bDrop = false; GetIn(C); C->ToRoad(); C->Fresh = 1.2f;
 }
 void ABakuWalker::GetOut(ABakuCar* C)
 {
@@ -93,4 +103,4 @@ void ABakuWalker::MapKey() { if (auto* PC = Cast<APlayerController>(GetControlle
 void ABakuWalker::NightKey() { if (auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) S->Set((S->Part + 1) % 3); }
 void ABakuWalker::Walk() { GetCharacterMovement()->MaxWalkSpeed = 190.f; }
 ABakuGameMode::ABakuGameMode() { DefaultPawnClass = ABakuWalker::StaticClass(); HUDClass = ABakuHUD::StaticClass(); PlayerControllerClass = ABakuController::StaticClass(); }
-void ABakuGameMode::BeginPlay() { Super::BeginPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuParade"))) GetWorld()->SpawnActor<ABakuParade>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuCarTest"))) GetWorld()->SpawnActor<ABakuCarTest>(); FString F; int32 Part = 0; FParse::Value(FCommandLine::Get(), TEXT("BakuPart="), Part); GetWorld()->SpawnActor<ABakuSky>()->Set(Part, true); if (!FParse::Param(FCommandLine::Get(), TEXT("BakuEmpty"))) { GetWorld()->SpawnActor<ABakuRooms>(); GetWorld()->SpawnActor<ABakuTraffic>(); GetWorld()->SpawnActor<ABakuBuses>(); GetWorld()->SpawnActor<ABakuGuide>(); GetWorld()->SpawnActor<ABakuMetro>(); GetWorld()->SpawnActor<ABakuPeople>(); GetWorld()->SpawnActor<ABakuSound>(); } if (FParse::Value(FCommandLine::Get(), TEXT("BakuShots="), F)) GetWorld()->SpawnActor<ABakuShots>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuWalk"))) GetWorld()->SpawnActor<ABakuWalkTest>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuDrive"))) GetWorld()->SpawnActor<ABakuDriveTest>(); }
+void ABakuGameMode::BeginPlay() { Super::BeginPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuParade"))) GetWorld()->SpawnActor<ABakuParade>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuCarTest"))) GetWorld()->SpawnActor<ABakuCarTest>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuStartTest"))) GetWorld()->SpawnActor<ABakuStartTest>(); FString F; int32 Part = 0; FParse::Value(FCommandLine::Get(), TEXT("BakuPart="), Part); GetWorld()->SpawnActor<ABakuSky>()->Set(Part, true); if (!FParse::Param(FCommandLine::Get(), TEXT("BakuEmpty"))) { GetWorld()->SpawnActor<ABakuRooms>(); GetWorld()->SpawnActor<ABakuTraffic>(); GetWorld()->SpawnActor<ABakuBuses>(); GetWorld()->SpawnActor<ABakuGuide>(); GetWorld()->SpawnActor<ABakuMetro>(); GetWorld()->SpawnActor<ABakuPeople>(); GetWorld()->SpawnActor<ABakuSound>(); } if (FParse::Value(FCommandLine::Get(), TEXT("BakuShots="), F)) GetWorld()->SpawnActor<ABakuShots>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuWalk"))) GetWorld()->SpawnActor<ABakuWalkTest>(); if (FParse::Param(FCommandLine::Get(), TEXT("BakuDrive"))) GetWorld()->SpawnActor<ABakuDriveTest>(); }

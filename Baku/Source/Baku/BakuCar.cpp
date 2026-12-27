@@ -1,5 +1,6 @@
 #include "BakuCar.h"
 #include "BakuCity.h"
+#include "BakuBuses.h"
 #include "BakuDrive.h"
 #include "BakuTraffic.h"
 #include "BakuWalker.h"
@@ -13,6 +14,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Engine/OverlapResult.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -58,7 +61,7 @@ void ABakuCar::Setup(int32 Model, const FLinearColor& Color)
 	// ağırlıq mərkəzi oxların arasındadır: yükün 54 %-i öndə, hündürlüyü təkərin yarıdan bir az yuxarısı
 	Move->Build(Model, Anchor, FVector((M.AxleR + (M.AxleF - M.AxleR) * .54f) * 100, 0, (M.Radius * 1.45f - Mid) * 100));
 	for (int32 I = 0; I < 2; I++) { Lamps[I]->SetRelativeLocation(FVector(M.Length * 50 + 4, (I ? 1 : -1) * M.Width * 34, (.62f - Mid) * 100)); Lamps[I]->SetRelativeRotation(FRotator(-4, 0, 0)); }
-	Arm->TargetArmLength = 330 + M.Length * 62; Arm->SetRelativeLocation(FVector(0, 0, 40)); OrbitPitch = -12; CamYaw = GetActorRotation().Yaw; Arm->SetWorldRotation(FRotator(-12, GetActorRotation().Yaw, 0));
+	Arm->TargetArmLength = 375 + M.Length * 62; Arm->SetRelativeLocation(FVector(0, 0, 40)); OrbitPitch = -13; CamYaw = GetActorRotation().Yaw; Arm->SetWorldRotation(FRotator(-12, GetActorRotation().Yaw, 0));
 }
 void ABakuCar::OnHit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent* OtherComp, FVector Push, const FHitResult& H)
 {
@@ -82,7 +85,8 @@ void ABakuCar::Gearbox(float Dt)
 	}
 	Rpm = FMath::Clamp(FMath::Max(Move->GetEngineRotationSpeed(), 850.f), 850.f, 6600.f);
 }
-FString ABakuCar::Tyres() const { FString S = TEXT("   tyres (steer/slip/load):"); for (int32 I = 0; I < Move->Wheels.Num(); I++) S += FString::Printf(TEXT("  %.1f/%.1f/%.0f"), Move->Wheels[I]->GetSteerAngle(), FMath::RadiansToDegrees(Move->GetWheelState(I).SlipAngle), Move->GetWheelState(I).SpringForce / 100); return S + FString::Printf(TEXT("  asked %.1f"), Wheel); }
+FString ABakuCar::Tyres() const { FString S = TEXT("   tyres (steer/slip/load):"); for (int32 I = 0; I < Move->Wheels.Num(); I++) S += FString::Printf(TEXT("  %.1f/%.1f/%.0f"), Move->Wheels[I]->GetSteerAngle(), FMath::RadiansToDegrees(Move->GetWheelState(I).SlipAngle), Move->GetWheelState(I).SpringForce / 100); S += FString::Printf(TEXT("  asked %.1f, awake %d, real gear %d, wheels down %d, physics %d, held %d, throttle %.2f brake %.2f"), Wheel, Box->RigidBodyIsAwake(), Move->GetCurrentGear(), Move->Touching(), Box->IsSimulatingPhysics(), bHeld, Move->GetThrottleInput(), Move->GetBrakeInput());
+	TArray<FOverlapResult> O; FCollisionQueryParams Ask(NAME_None, false, this); GetWorld()->OverlapMultiByChannel(O, GetActorLocation(), GetActorQuat(), ECC_PhysicsBody, FCollisionShape::MakeBox(Box->GetScaledBoxExtent() + FVector(6)), Ask); for (const auto& Q : O) S += TEXT(" | ") + GetNameSafe(Q.GetActor()) + TEXT("/") + GetNameSafe(Q.GetComponent()); return S; }
 // Pedallar və sükan. Qüvvələrin hamısını Chaos hesablayır.
 void ABakuCar::Force(float Dt)
 {
@@ -110,24 +114,35 @@ void ABakuCar::Force(float Dt)
 }
 void ABakuCar::Tick(float Delta)
 {
-	Super::Tick(Delta); if (auto* G = ABakuWorld::Get(this); G && GetActorLocation().Z < 80000) { const bool bOk = G->Solid(GetActorLocation()); if (!bOk && !bHeld) { bHeld = true; HeldSpeed = Box->GetPhysicsLinearVelocity(); Box->SetSimulatePhysics(false); } else if (bOk && bHeld) { bHeld = false; Box->SetSimulatePhysics(true); Box->SetPhysicsLinearVelocity(HeldSpeed); } if (bHeld) return; } if (IsPlayerControlled()) bLoose = false; Calm(FMath::Clamp(Delta, .004f, .05f)); Force(FMath::Clamp(Delta, .004f, .033f)); OrbitIdle += Delta; if (OrbitIdle > 1.6f && FMath::Abs(Speed) > 2) OrbitYaw = FMath::FInterpTo(OrbitYaw, 0, Delta, 2.2f);
+	Super::Tick(Delta); if (auto* G = ABakuWorld::Get(this); G && GetActorLocation().Z < 80000) { const bool bOk = G->Solid(GetActorLocation()); if (!bOk && !bHeld) { bHeld = true; HeldSpeed = Box->GetPhysicsLinearVelocity(); Box->SetSimulatePhysics(false); } else if (bOk && bHeld) { bHeld = false; Box->SetSimulatePhysics(true); Box->SetPhysicsLinearVelocity(HeldSpeed); } if (bOk && Fresh > 0 && (Fresh -= Delta) <= 0) Flip(); if (bHeld) return; } if (IsPlayerControlled()) bLoose = false; Calm(FMath::Clamp(Delta, .004f, .05f)); Force(FMath::Clamp(Delta, .004f, .033f)); OrbitIdle += Delta; if (OrbitIdle > 1.6f && FMath::Abs(Speed) > 2) OrbitYaw = FMath::FInterpTo(OrbitYaw, 0, Delta, 2.2f);
 	// the camera looks where the car goes: a little into the turn, along the slope, wider at speed
 	const FVector N = Nose(); const float V = FMath::Abs(Speed), Yaw = FMath::RadiansToDegrees(FMath::Atan2(N.Y, N.X)); Slope = FMath::FInterpTo(Slope, FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp((float)N.Z, -1.f, 1.f))), Delta, 3); Fov = FMath::FInterpTo(Fov, 77 + 15 * FMath::Clamp((V - 8) / 34, 0.f, 1.f), Delta, 3); Eye->SetFieldOfView(Fov);
-	if (!bHood) { const float Follow = OrbitIdle < .3f ? 22 : FMath::Lerp(3.2f, 7.5f, FMath::Clamp(V / 22, 0.f, 1.f)); CamYaw += FMath::FindDeltaAngleDegrees(CamYaw, (double)(Yaw + OrbitYaw)) * (1 - FMath::Exp(-Follow * Delta)); const float Pitch = FMath::FInterpTo(Arm->GetComponentRotation().Pitch, OrbitPitch + Slope * .75f, Delta, OrbitIdle < .3f ? 22 : 5); Arm->SetWorldRotation(FRotator(Pitch, CamYaw, 0)); }
+	// sürətlənəndə kamera bir az geri qalır, əyləcdə yaxınlaşır; döngədə içəri tərəfə baxır
+	{ const float Push = Delta > .001f ? FMath::Clamp((Speed - LastSpeed) / Delta, -12.f, 9.f) : 0; LastSpeed = Speed; Pull = FMath::FInterpTo(Pull, Push, Delta, 2.6f); Sway = FMath::FInterpTo(Sway, Turned * 7 * FMath::Clamp(V / 12, 0.f, 1.f), Delta, 2.4f); if (Cam < 2) { const auto& M = Baku::City().Cars[ModelIndex]; Arm->TargetArmLength = ((Cam ? 600 : 375) + M.Length * (Cam ? 90 : 62)) * (1 + .1f * FMath::Clamp(V / 40, 0.f, 1.f)) + Pull * 6.5f; } }
+	if (Cam < 2) { const float Follow = OrbitIdle < .3f ? 22 : FMath::Lerp(3.2f, 7.5f, FMath::Clamp(V / 22, 0.f, 1.f)); CamYaw += FMath::FindDeltaAngleDegrees(CamYaw, (double)(Yaw + OrbitYaw + (OrbitIdle > 1.6f ? Sway : 0))) * (1 - FMath::Exp(-Follow * Delta)); const float Pitch = FMath::FInterpTo(Arm->GetComponentRotation().Pitch, OrbitPitch + Slope * .75f, Delta, OrbitIdle < .3f ? 22 : 5); Arm->SetWorldRotation(FRotator(Pitch, CamYaw, 0)); }
 	else { CamYaw = Yaw + OrbitYaw; Arm->SetWorldRotation(FRotator(Slope + OrbitPitch + 10, CamYaw, 0)); }
 	if (Tail) Tail->SetScalarParameterValue(TEXT("Brake"), IsPlayerControlled() && (Gas * Speed < -.4f || bHand) ? 1 : 0);
 	const float Night = ABakuTraffic::Night(); for (auto& L : Lamps) L->SetIntensity(Night > .3f && IsPlayerControlled() ? 900 * Night : 0);
 }
 void ABakuCar::OnYaw(float V) { if (V) { OrbitYaw = FMath::UnwindDegrees(OrbitYaw + V * 1.6f); OrbitIdle = 0; } }
 void ABakuCar::OnPitch(float V) { if (V) { OrbitPitch = FMath::Clamp(OrbitPitch + V * 1.2f, -55.f, 14.f); OrbitIdle = 0; } }
-void ABakuCar::View() { bHood = !bHood; const auto& M = Baku::City().Cars[ModelIndex]; Arm->TargetArmLength = bHood ? 0 : 330 + M.Length * 62; Arm->SocketOffset = bHood ? FVector::ZeroVector : FVector(0, 0, 70); Arm->SetRelativeLocation(bHood ? FVector(M.Length * 22, 0, M.Height * 26) : FVector(0, 0, 40)); Arm->bEnableCameraLag = !bHood; }
-// R: back on its wheels in the right lane of the nearest street, looking the way it was going
+bool ABakuCar::Abs() const { for (int32 I = 0; I < Move->Wheels.Num(); I++) if (Move->GetWheelState(I).bABSActivated) return Speed > 2; return false; }
+void ABakuCar::View() { Cam = (Cam + 1) % 3; const bool bHood = Cam == 2; const auto& M = Baku::City().Cars[ModelIndex]; Arm->TargetArmLength = bHood ? 0 : 330 + M.Length * 62; Arm->SocketOffset = bHood ? FVector::ZeroVector : FVector(0, 0, 70); Arm->SetRelativeLocation(bHood ? FVector(M.Length * 22, 0, M.Height * 26) : FVector(0, 0, 40)); Arm->bEnableCameraLag = !bHood; }
+// R: maşını təkərlərinin üstünə, ən yaxın küçənin sağ zolağında boş yerə qoyur. Avtobus və ya maşın olan yer seçilmir.
 void ABakuCar::Flip()
 {
-	FVector To = GetActorLocation() + FVector(0, 0, 120); double Yaw = GetActorRotation().Yaw; const auto& C = Baku::City(); const FVector P = GetActorLocation(); int32 Best = -1; double BD = 12000; const FIntPoint K(FMath::FloorToInt32(P.X / 6000), FMath::FloorToInt32(P.Y / 6000));
-	for (int32 X = -2; X <= 2; X++) for (int32 Y = -2; Y <= 2; Y++) if (const auto* L = C.EdgeGrid.Find(K + FIntPoint(X, Y))) for (int32 I : *L) { const auto& E = C.Edges[I]; const FVector A = C.Nodes[E.A], B = C.Nodes[E.B]; const double D = FVector::Dist(P, FMath::ClosestPointOnSegment(P, A, B)); if (E.W >= 5 && D < BD) { BD = D; Best = I; } }
-	if (Best >= 0) { const auto& E = C.Edges[Best]; FVector D = (C.Nodes[E.B] - C.Nodes[E.A]).GetSafeNormal(); const FVector At = FMath::ClosestPointOnSegment(P, C.Nodes[E.A], C.Nodes[E.B]); if (FVector::DotProduct(D, Nose()) < 0 && C.Out[E.B].ContainsByPredicate([&](int32 I) { return C.Edges[I].B == E.A; })) D = -D; To = At + FVector(-D.Y, D.X, 0) * FMath::Min(E.W * 22.f, 300.f) + FVector(0, 0, Middle(ModelIndex) + 35); Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); CamYaw = Yaw; OrbitYaw = 0; }
-	SetActorLocationAndRotation(To, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics); Box->SetPhysicsLinearVelocity(FVector::ZeroVector); Box->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); LastV = FVector::ZeroVector;
+	const auto& C = Baku::City(); const FVector P = GetActorLocation(); FVector To = P + FVector(0, 0, 120); double Yaw = GetActorRotation().Yaw, Best = 1e18; const FIntPoint K(FMath::FloorToInt32(P.X / 6000), FMath::FloorToInt32(P.Y / 6000)); const float Mine = C.Cars[ModelIndex].Length * 50;
+	TArray<TPair<FVector, float>> Near; for (const FVector& B : ABakuBuses::Where) if (FVector::DistSquared2D(B, P) < 4e8) Near.Emplace(B, 720.f); if (auto* T = Cast<ABakuTraffic>(UGameplayStatics::GetActorOfClass(this, ABakuTraffic::StaticClass()))) T->EachCar([&](const FVector& Q, float Half) { if (FVector::DistSquared2D(Q, P) < 4e8) Near.Emplace(Q, Half * 100 + 60); }); for (TActorIterator<ABakuCar> I(GetWorld()); I; ++I) if (*I != this) Near.Emplace(I->GetActorLocation(), 260.f);
+	for (int32 X = -2; X <= 2; X++) for (int32 Y = -2; Y <= 2; Y++) if (const auto* L = C.EdgeGrid.Find(K + FIntPoint(X, Y))) for (int32 I : *L)
+	{
+		const auto& E = C.Edges[I]; if (E.W < 5) continue; const FVector A = C.Nodes[E.A], B = C.Nodes[E.B]; const double Long = FVector::Dist2D(A, B); if (Long < 300) continue; const FVector D = (B - A).GetSafeNormal(), Foot = FMath::ClosestPointOnSegment(P, A, B); const double At = FVector::Dist2D(A, Foot);
+		for (int32 S = -8; S <= 8; S++)
+		{
+			const double U = At + S * 650; if (U < 0 || U > Long) continue; const FVector Q = A + (B - A) * (U / Long) + FVector(-D.Y, D.X, 0) * FMath::Min(E.W * 22.f, 300.f); const double Cost = FVector::Dist(P, Q) + (FVector::DotProduct(D, Nose()) < 0 ? 400 : 0); if (Cost >= Best || Cost > 14000) continue;
+			bool bFree = true; for (const auto& O : Near) if (FVector::DistSquared2D(O.Key, Q) < FMath::Square(O.Value + Mine)) { bFree = false; break; } if (bFree) { Best = Cost; To = Q + FVector(0, 0, Middle(ModelIndex) + 30); Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
+		}
+	}
+	CamYaw = Yaw; OrbitYaw = 0; Pedal = 0; Gear = 1; SetActorLocationAndRotation(To, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics); Box->SetPhysicsLinearVelocity(FVector::ZeroVector); Box->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); LastV = FVector::ZeroVector;
 }
 // E on the move: the car brakes by itself and the driver gets out when it has nearly stopped; the pedals cancel it
 bool ABakuCar::Horn = false;

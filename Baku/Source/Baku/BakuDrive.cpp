@@ -59,7 +59,7 @@ void UBakuDrive::Build(int32 InModel, const FVector (&At)[4], const FVector& Mid
 {
 	const auto& M = Baku::City().Cars[InModel]; Model = InModel; const float Kg = M.Mass, Watts = Kg * M.Power, G = 9.81f; const bool bPlain = Plain(M.Id);
 	// kütlə və hava müqaviməti
-	Mass = Kg; bEnableCenterOfMassOverride = true; CenterOfMassOverride = Middle; ChassisWidth = M.Width * 100; ChassisHeight = M.Height * 88; DragCoefficient = M.Height > 1.65f ? .38f : .31f; DownforceCoefficient = .08f; InertiaTensorScale = FVector(1.15f, 1.05f, 1); SleepThreshold = 6; SleepSlopeLimit = .985f;
+	Mass = Kg; bEnableCenterOfMassOverride = true; CenterOfMassOverride = Middle; ChassisWidth = M.Width * 100; ChassisHeight = M.Height * 88; DragCoefficient = M.Height > 1.65f ? .38f : .31f; DownforceCoefficient = .08f; InertiaTensorScale = FVector(1.15f, 1.05f, 1); SleepThreshold = 0; /* Chaos yatmış skeletsiz maşını oyada bilmir */
 	// yükün oxlara bölünməsi: ağırlıq mərkəzinin oxlara məsafəsindən
 	const double Long = FMath::Max(1., At[0].X - At[2].X); const float FrontShare = FMath::Clamp(float((Middle.X - At[2].X) / Long), .3f, .7f);
 	WheelSetups.SetNum(4);
@@ -97,6 +97,7 @@ void UBakuDrive::SetupVehicle(TUniquePtr<Chaos::FSimpleWheeledVehicle>& PVehicle
 }
 void UBakuDrive::Drive(float Gas, float Brake, float Angle, bool bHand, int32 InGear)
 {
+	if (UpdatedPrimitive && (Gas > .01f || FMath::Abs(Angle) > 1) && !UpdatedPrimitive->RigidBodyIsAwake()) UpdatedPrimitive->WakeRigidBody();
 	SetThrottleInput(FMath::Clamp(Gas, 0.f, 1.f)); SetBrakeInput(FMath::Clamp(Brake, 0.f, 1.f)); SetSteeringInput(FMath::Clamp(Angle / Lock, -1.f, 1.f)); SetHandbrakeInput(bHand); if (GetTargetGear() != InGear) SetTargetGear(InGear, InGear < 0 || GetTargetGear() < 0);
 }
 int32 UBakuDrive::Touching() const { int32 N = 0; for (int32 I = 0; I < Wheels.Num(); I++) if (GetWheelState(I).bInContact) N++; return N; }

@@ -19,6 +19,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera") TObjectPtr<class UCameraComponent> Camera;
 	/** Back on foot beside a car. */
 	void GetOut(class ABakuCar* Car);
+	void GetIn(class ABakuCar* Car);
+	/** Oyun maşının içində başlayır: ən yaxın küçənin sağ zolağında. */
+	void StartInCar();
 	/** Text for the screen: what the E key would do here. */
 	FString Prompt; FString Place;
 	virtual void Tick(float Delta) override;
