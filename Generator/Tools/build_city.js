@@ -218,7 +218,7 @@ function arrow(c,d,v,y){const n=[-d[1],d[0]],q=(a,b)=>[c[0]+d[0]*a+n[0]*b,c[1]+d
 {let id=0;for(const a of signals){if(a.c!==undefined)continue;a.c=id;a.p=0;const q=[a];while(q.length){const b=q.pop();for(const o of signals)if(o.c===undefined&&Math.hypot(o.x-b.x,o.z-b.z)<42){o.c=id;o.p=Math.abs(Math.cos(o.h-a.h))>.72?0:1;q.push(o)}}id++}console.log('signals',signals.length,'junction groups',id,'zebras',zebraN,'stop lines',stopN,'passages',PASS.length)}
 
 // buildings
-const bakuModel=require('./bakuModel')(undefined,(x,z)=>inB(x,z,-500));
+const bakuModel=fs.existsSync(P.join(__dirname,'bakuModel.js'))?require('./bakuModel')(undefined,(x,z)=>inB(x,z,-500)):null; // the file and its data are not in the public copy: the city is then built without them
 const FL=[253081850,253081914,253082095],flames=[];const parts=osm.filter(e=>e.tags?.['building:part']).flatMap(e=>polys(e).map(q=>({e,q})));
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};let nb=0,badTri=0,areaErr=0;const passDone=new Set();const OLD=[X(49.8345),Z(40.3662)];
 const UV={[M.flagStone]:[0,2,8,4],[M.flagDeck]:[0,1.5,6,4],[M.railing]:[0,1,2,1],[M.governmentWindows]:[8,6.5,1,1],[M.qalaRibs]:[0,1,7.8,7.6],[M.qalaBase]:[0,1,2.4,2],[M.icherisheherWall]:[0,1,7,3.2],[M.nizami81]:[4.2,1,1,1],[M.shop]:[4,4.2,8,1],[M.arcade]:[3.2,6.6,4,2],[M.concrete]:[0,1,4,4],[M.cornice]:[0,1,4,4],[M.kerb]:[0,1,4,4],[M.white]:[0,2,8,4],[M.metal]:[0,2,8,4],[M.copper]:[0,2,8,4],[M.panel]:[0,3.3,12.8,4]};

@@ -1,7 +1,7 @@
 ﻿# Oyunun modellərini və teksturalarını (Baku\Content) private anbardan endirib yerinə qoyur.
 # Lazımdır: Fransizko/BakuContent anbarına qəbul edilmiş dəvət və GitHub CLI (winget install GitHub.cli ; gh auth login).
 # Yenidən işə salmaq olar: hazır hissələr ötürülür, yarımçıq qalan hissə təzədən endirilir.
-param([string]$Repo = 'Fransizko/BakuContent', [string]$Tag = 'content-1')
+param([string]$Repo = 'Fransizko/BakuContent', [string]$Tag = 'content-2')
 $ErrorActionPreference = 'Stop'
 $content = Join-Path $PSScriptRoot 'Baku\Content'
 $work = Join-Path $PSScriptRoot '_content'
