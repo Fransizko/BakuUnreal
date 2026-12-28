@@ -37,18 +37,18 @@ float3 nt=lerp(UnpackNormalMap(Texture2DSample(HardN,HardNSampler,t)).xyz,Unpack
 float sand=smoothstep(1.55,1.95,map.r/max(.01,map.b))*(1-g)*(1-cover*.8); if(sand>.01){ float2 q=float2(w.x*.8+w.z*.6,w.z*.8-w.x*.6); float a=Texture2DSample(Grass,GrassSampler,q/1.1).g/max(.02,Texture2DSampleLevel(Grass,GrassSampler,q,10).g), b=Texture2DSample(Grass,GrassSampler,q/13).g/max(.02,Texture2DSampleLevel(Grass,GrassSampler,q,10).g); hard=lerp(hard,(.80+.10*a+.10*b).xxx,sand); nt=lerp(nt,float3(nt.xy*.12,1),sand); } // sand and bare soil have no paving stones
 float dry=(1-sand*.7)*saturate(Texture2DSample(Grass,GrassSampler,w.xz/47).g*2.1-.42)*(1-g)*smoothstep(.10,.3,map.r-map.b*.8); map=lerp(map,map*float3(.74,.74,.55),dry*.55); map*=lerp(.80,1,g); map=lerp(dot(map,float3(.3,.55,.15)).xxx,map,lerp(1,.82,g));
 Nrm=normalize(N+float3(-nt.x,-nt.y,0)*.8); return float4(saturate(map*min(2.2,lerp(hard,grass,g))),.9);'''
+# Asphalt: grain close by, slow changes of tone, a few repaired pieces and, in worn places only, thin cracks a finger wide that nobody sees from afar
 ROAD = '''struct F {
  float2 H2(float2 p){float3 q=frac(p.xyx*float3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return frac((q.xx+q.yz)*q.zy);}
  float No(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(H2(i).x,H2(i+float2(1,0)).x,f.x),lerp(H2(i+float2(0,1)).x,H2(i+1).x,f.x),f.y);}
- float Crack(float2 p){float2 i=floor(p),f=frac(p);float a=9,b=9;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){float2 g=float2(x,y),r=g+H2(i+g)-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}
 } f;
 ''' + AXES + '''float2 m=w.xz; float near=smoothstep(70,12,dist); float2 t=m*float2(1,-1)/3.7,t2=float2(m.y,m.x)/9.1;
-float3 c=lerp(Texture2DSample(Map,MapSampler,t).rgb,Texture2DSample(Map,MapSampler,t2).rgb,.38)*Col.rgb; float3 nt=UnpackNormalMap(Texture2DSample(HardN,HardNSampler,t)).xyz; nt.xy*=1.15;
-float big=f.No(m/23)*.55+f.No(m/7.3+5)*.45,fine=f.No(m/1.3); c*=lerp(.78,1.2,big)*lerp(.94,1.06,fine);
-float2 cell=m/float2(11,8),hp=f.H2(floor(cell)+3),q=abs(frac(cell)-.5-(hp-.5)*.4); float mend=step(hp.x,.13)*step(q.x,.12+hp.y*.16)*step(q.y,.16+hp.x); float rim=mend*(1-step(q.x,.108+hp.y*.16)*step(q.y,.145+hp.x)); c*=1-mend*.24; c*=1-rim*.35;
-float crack=0; if(near>0){float worn=smoothstep(.52,.78,f.No(m/17+40)); float cr=f.Crack(m/1.9+(f.No(m*1.7)-.5)*.35); crack=(1-smoothstep(.012,.045,cr))*worn*near*(1-mend);} c*=1-crack*.62; nt.xy*=1+crack;
-float oil=smoothstep(.8,.93,f.No(m/2.1+77))*smoothstep(.45,.75,f.No(m/9+13)); c*=1-oil*.3;
-Nrm=normalize(N+float3(-nt.x,-nt.y,0)*near*.9); return float4(saturate(c),1-saturate(Smooth+(big-.5)*.16+oil*.3+mend*.08-crack*.2));'''
+float3 c=lerp(Texture2DSample(Map,MapSampler,t).rgb,Texture2DSample(Map,MapSampler,t2).rgb,.38); c=lerp(dot(c,float3(.3,.55,.15)).xxx,c,.45)*Col.rgb*1.45; float3 nt=UnpackNormalMap(Texture2DSample(HardN,HardNSampler,t)).xyz; nt.xy*=1.15;
+float big=f.No(m/31)*.55+f.No(m/8.3+5)*.45,fine=f.No(m/1.3); c*=lerp(.86,1.12,big)*lerp(.96,1.04,fine);
+float2 cell=floor(m/19),hp=f.H2(cell+3),ho=f.H2(cell+71); float ra=hp.y*6.28; float2 q=frac(m/19)*19-float2(6,6)-ho*7; q=abs(float2(q.x*cos(ra)+q.y*sin(ra),q.y*cos(ra)-q.x*sin(ra))); float2 ms=float2(.7+ho.x*.8,1.1+ho.y*2.2); float mend=step(hp.x,.2)*smoothstep(.03,-.03,max(q.x-ms.x,q.y-ms.y)); c*=1-mend*.1;
+float crack=0,seen=smoothstep(24,7,dist); if(seen>0){float worn=smoothstep(.62,.78,f.No(m/23+40)); if(worn>0){float2 cp=m+(float2(f.No(m*.9),f.No(m*.9+19))-.5)*1.2+(float2(f.No(m*6.1),f.No(m*6.1+7))-.5)*.17; float hw=.0022+dist*.00016; float a=abs(f.No(cp/5.5+3)-.5),b=abs(f.No(cp/3.1+57)-.5); crack=max(smoothstep(hw,hw*.35,a),smoothstep(hw,hw*.35,b*.75)*step(.55,f.No(m/4+9)))*worn*seen*(1-mend);}} c*=1-crack*.24; nt.xy*=1+crack*.6;
+float oil=smoothstep(.84,.95,f.No(m/2.1+77))*smoothstep(.5,.8,f.No(m/9+13)); c*=1-oil*.2;
+Nrm=normalize(N+float3(-nt.x,-nt.y,0)*near*.9); return float4(saturate(c),1-saturate(Smooth+(big-.5)*.12+oil*.22+mend*.04-crack*.15));'''
 # The Flame Towers after dark: fire, the flag and rising sparks take turns on the glass (heights in game metres)
 LED = BUILDING.replace('return float4(saturate(c),1-', '''if(Night>.01){float hh=saturate((w.y-112)/176); float wall=saturate(1-abs(n.y)*1.2), along=dot(w.xz,float2(.74,.67)); float2 cell=float2(1.5,1.9),g=floor(float2(along,w.y)/cell)*cell; float gh=saturate((g.y-112)/176),dotp=smoothstep(.62,.25,length(frac(float2(along,w.y)/cell)-.5));
  float fr=f.Noise2(float2(g.x*.075,g.y*.035-T*.75))*.65+f.Noise2(float2(g.x*.15+3,g.y*.07-T*1.1))*.35+.35*f.Noise2(float2(g.x*.16+5,g.y*.07-T*1.4)); fr=saturate((fr-.36-gh*.42)*3.2); float3 fire=lerp(float3(.55,.02,0),float3(1,.28,.02),saturate(fr*1.6)); fire=lerp(fire,float3(1,.72,.18),saturate(fr*1.7-.8))*fr;

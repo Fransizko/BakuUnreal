@@ -36,6 +36,18 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **İDXAL VƏ YIĞMA GEDİR (28.12, 06:45-dən, Claude).** Bütün 86 bölgə yenidən köçürülür. Zəhmət olmasa `Baku/Content`-ə və oyunun işə salınmasına bu sətir silinənə qədər toxunmayın.
+- **28.12.2026, 08:40, Claude: yollar, binalar, maşınlar, trafik, HUD, xəritə və üç mall HAZIRDIR.**
+  - **Bütün 86 bölgə yenidən yığılıb və `Baku/Content/World`-ə köçürülüb.**
+  - **Generator:** `mend.js` (dirəklər yoldan çəkilir, binanın içindən keçən yola keçid açılır), `malls.js` (Dəniz Mall, Port Baku, Crescent Mall; `landmarks.js`-dəki köhnələri çıxarılıb), ayırıcıların bordürü və torpağa batan evlər `build_city.js`-də. Yoxlama: `audit.js`, `road_check.js`.
+  - **Asfalt:** `surfaces.py`, `ROAD` hissəsi: iri çatlar yoxdur.
+  - **Maşınlar:** 14 zəif model çıxarılıb (siyahı `autos_data.js`-in əvvəlində). `BakuDrive.cpp`-dəki siyahılarda onların adı qalıb, zərəri yoxdur.
+  - **Trafik:** `BakuTraffic.*` dayananı ötür, zolağı məqsədlə dəyişir, yolayrıcında yol verir. `BakuBuses`-ə `Speed` əlavə olunub.
+  - **HUD və xəritə:** `BakuHUD.*`, `ui_art.ps1`, `map_ui.js`, `prints.js`, `import_ui.py`.
+  - **Diqqət:** `streetDetail.cjs`, `centerEdges.cjs` və `busLanes.cjs` layihənin əsas qovluğundan işlədilməlidir.
+  - **Yığma:** `yigma.ps1` alınana qədər özü təkrar edir.
+  - **Yoxlanıb:** yığılmış oyunda gündüz və gecə şəkilləri, başlanğıc sınağı, küçə maşınlarının ölçüsü. **Yoxlanmayıb:** əllə uzun sürüş, qeympad, zəif keyfiyyət rejimi.
+
 - **28.12.2026, 04:30, Claude: Sea Breeze, dəniz və şəhər bulvarı HAZIRDIR, oyun yenidən yığılıb.**
   - **Sea Breeze** (bölgələr `29_94`, `49_94`): `seabreezePlan.js` (yerlər), `seabreeze.js` (görünüş), `beach.js` (qumlu sahillər, bütün Abşeron). Yerlər kurortun xəritəsinə gözlə baxılaraq qeyd olunub, fayl götürülməyib.
   - **Dəniz:** `BakuSea.*`, `Baku/Scripts/sea.py` (`M_BakuWater`), `sea_full.js`. Köhnə düz səth və `M_BakuSea` qalır, oyun onu gizlədir.

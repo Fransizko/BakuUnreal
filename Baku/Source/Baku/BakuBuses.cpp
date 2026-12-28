@@ -28,7 +28,7 @@
 #include "Serialization/JsonSerializer.h"
 
 using namespace Baku;
-TArray<FVector> ABakuBuses::Where; TArray<TPair<FQuat, int32>> ABakuBuses::Which;
+TArray<float> ABakuBuses::Speed; TArray<FVector> ABakuBuses::Where; TArray<TPair<FQuat, int32>> ABakuBuses::Which;
 // first bus at 6:00, last one leaves at 23:30; a stop takes 18 s; between two stops 27 km/h on average
 static const double First = 6 * 3600., LastRun = 23.5 * 3600.; static const float Dwell = 18, Pace = 7.5f, Axle = 5.9f, Radius = .492f; static const int32 Most = 26;
 
@@ -85,7 +85,7 @@ void ABakuBuses::Tick(float Delta)
 		for (const auto& S : Seen) { if (Buses.ContainsByPredicate([&](const FBus& B) { return B.Line == S.Line && B.Run == S.Run; })) continue; FBus* B = Buses.FindByPredicate([](const FBus& V) { return V.Line < 0; }); if (!B) { B = &Buses.AddDefaulted_GetRef(); auto Make = [this] { auto* C = NewObject<UStaticMeshComponent>(this); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->RegisterComponent(); Keep.Add(C); return C; }; B->Body = Make(); for (auto& W : B->Wheel) { W = Make(); W->SetStaticMesh(ABakuTraffic::Mesh(TEXT("Wheel_manbus"))); } auto* X = NewObject<UBoxComponent>(this); X->SetupAttachment(RootComponent); X->SetBoxExtent(FVector(125, 600, 130)); X->SetCollisionProfileName(TEXT("BlockAllDynamic")); X->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); X->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); X->RegisterComponent(); Keep.Add(X); B->Box = X; }
 			B->Line = S.Line; B->Run = S.Run; B->S = S.S; B->V = 0; B->Edge = -1; B->Look = 0; B->Z0 = B->Z1 = 1e9; Dress(*B); B->Body->SetVisibility(true); for (auto& W : B->Wheel) W->SetVisibility(true); }
 	}
-	Where.Reset(); Which.Reset(); for (auto& B : Buses) if (B.Line >= 0) { Move(B, FMath::Min(Delta, .05f)); Where.Add(B.Mid); Which.Emplace(B.Body->GetComponentQuat(), Lines[B.Line].Kind); }
+	Where.Reset(); Which.Reset(); Speed.Reset(); for (auto& B : Buses) if (B.Line >= 0) { Move(B, FMath::Min(Delta, .05f)); Where.Add(B.Mid); Speed.Add(B.V); Which.Emplace(B.Body->GetComponentQuat(), Lines[B.Line].Kind); }
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuBusTest"))) { static float T = 0; static int32 K = 0; T += Delta; if (T > 6 && K < 4) { T = 0; K++; Say(); } }
 }
 void ABakuBuses::Say() const

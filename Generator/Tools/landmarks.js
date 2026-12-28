@@ -21,15 +21,9 @@ const rect=(f,u0,u1,v0,v1)=>[f.at(u0,v0),f.at(u1,v0),f.at(u1,v1),f.at(u0,v1)];
 const slab=(r,m,y0,y1)=>solid({o:r,h:[]},m,y0,y1,true);
 const done=[];const mark=(id,fn)=>{const r=byId(id);if(!r){console.log('landmark missing',id);return}fill([r],7);records.push({o:r,use:'landmark',shop:false,y:Math.max(...r.map(p=>YR(...p)))});if(!BOUGHT.ids.has(id))fn(r,box(r),base(r));done.push(id)};
 
-// Dəniz Mall: podium, eight white shells over glass arches, glass tower with copper flames
-mark(732972138,(r,{cx,cz},y)=>{solid({o:scale(r,.97),h:[]},M.concrete,y-7,y+.8);wall(M.shop,scale(r,.97),y+.8,y+Math.max(5,6),1);solid({o:scale(r,1),h:[]},M.panel,y+6,y+12,true);
- const pol=r.map(p=>[Math.atan2(p[1]-cz,p[0]-cx),Math.hypot(p[0]-cx,p[1]-cz)]),far=pol.reduce((a,b)=>b[1]>a[1]?b:a);const PI=Math.PI,half=PI/8,at=(th,rad,lat,h)=>[cx+Math.cos(th)*rad-Math.sin(th)*lat,y+h,cz+Math.sin(th)*rad+Math.cos(th)*lat];
- const notch=54,tip=87,crest=q=>36+9*Math.sin(Math.min(1,q/72)*PI/2)-(q>72?(q-72)*.28:0),wid=q=>q<notch?q*Math.tan(half):(notch*Math.tan(half))*Math.pow(Math.max(0,1-((q-notch)/(tip-notch))**1.7),.75)+.4,low=q=>q<notch?25-3*q/notch:22+(crest(q)-22)*Math.pow((q-notch)/(tip-notch),1.25);
- const sh=(q,t)=>low(q)+(crest(q)-low(q))*(1-Math.abs(t)**1.9);
- for(let i=0;i<8;i++){const th=far[0]+i*PI/4,g=[];for(let j=0;j<=20;j++){const q=8+(tip-8)*j/20;g.push([...Array(17)].map((_,a)=>{const t=a/8-1;return at(th,q,t*wid(q),sh(q,t))}))}surface(M.white,g,[6,8]);
-  const G=[],top=62;for(let j=0;j<=8;j++){const s=j/8;G.push([...Array(15)].map((_,a)=>{const t=(a/7-1)*.98,q=52+(top-52)*s;return at(th,q,t*(19+(wid(top)-19)*s),12+(sh(top,t)-12.2)*s)}))}surface(M.glass,G,[3,3]);
-  for(const s of[-1,1]){const a=at(th,52,s*18.6,12),b=at(th,top,s*wid(top)*.98,sh(top,.98)),n=at(th+s*half,56,0,12),m=at(th+s*half,57,0,22.4);face4(M.white,a,b,m,n,null,true)}}
- lathe(cx,cz,[[12,y+30],[13.5,y+40],[13.5,y+48],[12,y+55],[8.5,y+61],[4,y+65],[3.6,y+69]],M.glass,28);for(let i=0;i<4;i++){const a=i*PI/2+.4;surface(M.copper,[...Array(9)].map((_,j)=>{const s=j/8,h=36+22*s,R=14.6-3.2*s**2.2,w=.62*Math.pow(1-s,.7)+.02,sh=s*.5;return[...Array(7)].map((_,b)=>{const u=a+sh+(b/3-1)*w;return[cx+Math.cos(u)*R,y+h,cz+Math.sin(u)*R]})}))}});
+// Dəniz Mall, Port Baku, Crescent Mall: malls.js
+const MALLS=require('./malls').make({M,chunk,vert,quad,tri,area,YR,triangulate,surface,lathe,hash:n=>{n=Math.imul(n^(n>>>15),0x2c1b3c6d);n=Math.imul(n^(n>>>12),0x297a2d39);return((n^(n>>>15))>>>0)/4294967296},inside,tint:k.tint,props:k.extraProps||[],propId:k.propId||(()=>-1)});
+for(const id of MALLS.ids)mark(id,(r,c,y)=>MALLS.draw(id,area(r)<0?r.slice().reverse():r,y));
 
 // Su İdmanı Sarayı: oval podium, glass drum, silver shell roof with a dark skylight band
 mark(355136732,(r,{cx,cz},y)=>{const f=frame(r);let ang=0,L=0;for(const p of r){const d=Math.hypot(p[0]-cx,p[1]-cz);if(d>L){L=d;ang=Math.atan2(p[1]-cz,p[0]-cx)}}// Fit the long axis to all surveyed vertices, not one corner of the oval.
@@ -90,14 +84,8 @@ mark(152301644,()=>{}); // plot only; the shape is built by flagsquare.js below
 // Park Bulvar: white bands, curved end, glass atrium
 mark(152192493,()=>{});
 
-// Port Baku Mall: glazed ground floors under a wide flat canopy
-mark(286020273,(r,{cx,cz},y)=>{solid({o:scale(r,.95),h:[]},M.concrete,y-1.5,y+.8);wall(M.shop,scale(r,.95),y+.8,y+Math.max(5,5),1);solid({o:scale(r,.95),h:[]},M.glass,y+5,y+10);solid({o:scale(r,1.05),h:[]},M.panel,y+10,y+12.5,true)});
-
 // 28 Mall: beige stone, tall glazed bays, corner tower, copper-framed entrance
 // The stone shopping centre is built with the other surveyed outlines below.
-
-// Crescent Mall: bronze ribbed panels above a glazed ground floor
-mark(793956928,(r,c,y)=>{solid({o:scale(r,.985),h:[]},M.concrete,y-1.5,y+.8);wall(M.shop,scale(r,.985),y+.8,y+Math.max(5,5.5),1);solid({o:r,h:[]},M.panel,y+5.5,y+22,true);solid({o:scale(r,.7),h:[]},M.glass,y+22,y+25)});
 
 // Crescent Hotel: standing ring, open at the bottom
 mark(901738189,(r,{cx,cz},y)=>{const f=frame(r),um=(f.u0+f.u1)/2,vm=(f.v0+f.v1)/2,H=166;solid({o:r,h:[]},M.white,y-7,y+7);const T=Math.min(17,(f.v1-f.v0)*.24),R=H/2+4,cy=y+H-R,n=56,out=[],inn=[];for(let i=0;i<=n;i++){const a=-Math.PI*.5+.52+(2*Math.PI-1.04)*i/n;out.push([Math.cos(a)*R,Math.sin(a)*R]);inn.push([Math.cos(a)*R*.56,Math.sin(a)*R*.56-13])}

@@ -51,6 +51,17 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 - `CarLamps.inl`: arxa və ön işıqların yeri maşın modellərindən götürülüb.
 - Yoxlama: `drive.ps1 -extra "-nullrhi -BakuTrafficLog -DriveAt=457_1330 -BakuClock=12:00"`: orta sürət, sərt dönmə, avtobus zolağına girən maşınların payı.
 
+## Yoxlama və düzəliş alətləri
+
+- **Yol və bina səhvləri (oyunu açmadan):** `BAKU_AUDIT=D:/BakuUnreal/Logs/audit BAKU_AUDIT_ONLY=1 BAKU_REGION=<bölgə> node Generator/Tools/build_city.js`: yola girən binalar, yoldakı dirək və qutular, bir-birinin içindəki evlər (`audit.js`).
+- **Yolun üstündə qalan şeylər:** `node Generator/Tools/road_check.js <Export> <bölgə> <qovluq>`. Estakada və keçidlər siyahıya yanlış düşə bilər, əvvəl şəklə baxın.
+- **Avtomatik düzəliş (`mend.js`):** dirəkləri və qutuları yolun kənarına çəkir, binanın içindən keçən yola tağ açır. `build_city.js` özü çağırır.
+- **Mallar:** `malls.js` (Dəniz Mall, Port Baku, Crescent Mall). Tez baxış: `node malls_try.js out.obj`, sonra Blender ilə `malls_look.py`.
+- **HUD və xəritə:** `BakuHUD.cpp`. Şəkilləri `ui_art.ps1`, xəritənin fonunu `map_ui.js`, binaların konturlarını `prints.js` (`BakuData/prints.bin`) hazırlayır, layihəyə `try.ps1 -s import_ui.py` gətirir. Bina dəyişəndə `prints.js`-i, `sky_full.js`-dən sonra `map_ui.js`-i yenidən işlədin.
+- **`streetDetail.cjs`, `centerEdges.cjs`, `busLanes.cjs` layihənin əsas qovluğundan işlədilməlidir**, `Generator/Tools` içindən yox: orada faylı tapmır.
+- **Bütün maşınların şəkli:** `shots.ps1 -list masin2 -extra "-BakuParade -QuickShots"`.
+- **Çıxarılmış maşınlar:** siyahı `autos_data.js` faylının əvvəlindədir. `manbus` siyahıda qalmalıdır: avtobuslar onun təkərindən istifadə edir.
+
 ## Sea Breeze, dəniz və bulvar
 
 - **Sea Breeze:** nəyin harada olduğu `seabreezePlan.js` faylındadır (oyun metrləri, hər sətir bir ev, hovuz və ya çətir cərgəsi), görünüşü `seabreeze.js` çəkir. Bölgələr: `29_94`, `49_94`. Tikilməmiş binalar beton karkas kimi qalır, xəritədə də belədir.

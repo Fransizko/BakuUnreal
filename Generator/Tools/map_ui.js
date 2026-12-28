@@ -1,0 +1,6 @@
+// The ground of the map in the game: only land, green places and water, in quiet dark colours. Buildings and streets are drawn over it as lines. node map_ui.js -> Export/Textures/mapUi.png
+const png=require('./png.js'),P=require('path');const D=P.resolve(__dirname,'../../Export/Textures'),m=png.read(D+'/mapFull.png'),ch=m.c,W=m.w,H=m.h,A=new Float32Array(W*H),B=new Float32Array(W*H),cl=v=>Math.min(1,Math.max(0,v));
+for(let i=0;i<W*H;i++){const r=m.d[i*ch],g=m.d[i*ch+1],b=m.d[i*ch+2];A[i]=cl((b-r-14)/34);B[i]=cl((g-Math.max(r,b)-6)/22)*(1-A[i])}
+const blur=a=>{const o=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const X=x+u,Y=y+v;if(X<0||Y<0||X>=W||Y>=H)continue;s+=a[Y*W+X];n++}o[y*W+x]=s/n}return o};const a=blur(A),g=blur(B),o=new Uint8Array(W*H*3),L=[33,40,52],G=[36,66,54],S=[22,62,92];
+for(let i=0;i<W*H;i++)for(let k=0;k<3;k++)o[i*3+k]=Math.round((L[k]*(1-g[i])+G[k]*g[i])*(1-a[i])+S[k]*a[i]);// half the size is enough: only big quiet areas are left
+const w=W>>1,h=H>>1,q=new Uint8Array(w*h*3);for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let k=0;k<3;k++)q[(y*w+x)*3+k]=(o[(y*2*W+x*2)*3+k]+o[(y*2*W+x*2+1)*3+k]+o[((y*2+1)*W+x*2)*3+k]+o[((y*2+1)*W+x*2+1)*3+k])>>2;png.write(D+'/mapUi.png',w,h,q);console.log('map',w,h);

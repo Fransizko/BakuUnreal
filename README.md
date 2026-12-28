@@ -55,6 +55,7 @@ Lazımdır: Windows 10 və ya 11, layihə üçün təxminən 25 GB boş yer (Unr
 
 - Xəritə və avtobus marşrutları: © OpenStreetMap contributors, ODbL.
 - Sea Breeze: binaların, hovuzların və çimərliklərin yeri kurortun öz xəritəsinə (pano.seabreezegeo.az, ortofoto © Sea Breeze Group) gözlə baxılaraq qeyd olunub, böyük binaların konturu OpenStreetMap-dəndir. Oradan şəkil, model və ya fayl götürülməyib. Satışdan əvvəl kurortun adı və görünüşü üçün Sea Breeze Group-dan icazə soruşulmalıdır.
+- Dəniz Mall, Port Baku, Crescent Mall: konturlar OpenStreetMap-dən, görünüş fotolara baxılaraq (Wikimedia Commons; Dəniz Mall üçün həm də e-architect.com, memar Chapman Taylor). Fotolar layihəyə daxil edilməyib. Port Baku yaşayış binalarının mərtəbə sayı təxminidir.
 - Dənizkənarı bulvar: yerlər OpenStreetMap-dən, görünüş Wikimedia Commons fotolarına baxılaraq (Baku Boulevard, Venice of Baku, Baku Parachute Tower kateqoriyaları). Fotolar layihəyə daxil edilməyib.
 - Binalar: Overture Maps Foundation, Microsoft ML Buildings (ODbL). Hündürlüklər: 3D-GloBFP (CC BY 4.0). Relyef: Mapzen Terrain Tiles.
 - Ağacların yeri: Meta / WRI bitki hündürlüyü xəritəsi (CC BY 4.0).

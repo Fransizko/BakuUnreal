@@ -32,10 +32,20 @@ if MODE == 'prep':
     if lost: unreal.log_error('BAKU regions without surfaces: ' + ' '.join(lost)); sys.exit(3)
     say('DONE'); sys.exit(0)
 i, n = int(sys.argv[2]), int(sys.argv[3]); S = os.path.join(P, 'Saved', 'World'); os.makedirs(S, exist_ok=True); mine = os.path.join(S, 'part%d.json' % i); done = {}
+def keep(d):   # written beside and then swapped in: a share that is stopped in the middle, or read at that moment by another one, leaves no half list
+    with open(mine + '.new', 'w') as q: q.write(json.dumps(d))
+    for _ in range(40):
+        try: os.replace(mine + '.new', mine); return
+        except OSError: time.sleep(.1)
+def read(f):
+    for _ in range(5):
+        try: return json.load(open(f))
+        except (ValueError, OSError): time.sleep(.4)
+    return {}
 # every share keeps its own list; the lists of the others are only read for pieces this one does not know, never written back
-for f in sorted(os.listdir(S), key=lambda q: os.path.getmtime(os.path.join(S, q))):
-    if f != os.path.basename(mine): done.update(json.load(open(os.path.join(S, f))))
-if os.path.exists(mine): done.update(json.load(open(mine)))
+for f in sorted((q for q in os.listdir(S) if q.endswith('.json')), key=lambda q: os.path.getmtime(os.path.join(S, q))):
+    if f != os.path.basename(mine): done.update(read(os.path.join(S, f)))
+if os.path.exists(mine): done.update(read(mine))
 common = {}
 for a in L.list_assets('/Game/Materials', False):
     k = a.split('/')[-1].split('.')[0]
@@ -55,6 +65,6 @@ for k, (r, f, far, solid) in enumerate(work):
     c = unreal.BakuMaker.make(os.path.join(ROOT, f).replace('\\', '/'), os.path.join(ROOT, far).replace('\\', '/') if far else '', to, surf, solid)
     if c: new[to] = h; made += 1
     else: bad += 1; unreal.log_error('BAKU not made ' + f)
-    if made >= 900: open(mine, 'w').write(json.dumps(new)); say('part', i, k, 'of', len(work), 'made', made, 'MORE'); sys.exit(0)   # a fresh process goes on, this one has grown slow
-    if made % 40 == 39: open(mine, 'w').write(json.dumps(new)); say('part', i, k, 'of', len(work), 'made', made); unreal.BakuMaker.clean()
-open(mine, 'w').write(json.dumps(new)); say('part', i, 'finished, made', made, 'failed', bad); say('DONE')
+    if made >= 900: keep(new); say('part', i, k, 'of', len(work), 'made', made, 'MORE'); sys.exit(0)   # a fresh process goes on, this one has grown slow
+    if made % 40 == 39: keep(new); say('part', i, k, 'of', len(work), 'made', made); unreal.BakuMaker.clean()
+keep(new); say('part', i, 'finished, made', made, 'failed', bad); say('DONE')
