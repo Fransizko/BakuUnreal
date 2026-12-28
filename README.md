@@ -64,3 +64,17 @@ Lazımdır: Windows 10 və ya 11, layihə üçün təxminən 25 GB boş yer (Unr
 - `Generator/Tools/vendor`: meshoptimizer (MIT), Earcut (ISC).
 
 **Layihənin özü: © 2026 Fransizko, bütün hüquqlar qorunur.** Koda baxmaq olar, amma onu yazılı icazəsiz köçürmək, başqa layihədə istifadə etmək, yaymaq və satmaq qadağandır. Tam mətn: [LICENSE](LICENSE).
+
+### Şəxsi Bakı modelinin qoşulması
+
+Baku_Seher_3D paketindəki Baku.glb və Binalar.json faylları Generator/Tools/data/bakuModel qovluğunda birlikdə saxlanılır. Onları Git-ə əlavə etməyin. Qovluq olmadıqda əvvəlki generator işləyir. Dəyişdirilmiş fayl aşkar edilərsə yığım dayanır.
+
+Generator adi binaların konturunu, həyət boşluqlarını və hündürlüyünü modeldən alır. Hər iki kontur üzrə dözümlülük 1,5 metrdir. Oyun öz materiallarını və relyefini saxlayır. Yola çıxan, uyğun gəlməyən və xüsusi hazırlanmış binalar üçün mövcud qaydalar qalır. Şəhərin ikinci nüsxəsini səhnəyə idxal etməyin. Bayraq Meydanı mövcud generatorla qurulur.
+
+Yoxlama üçün `node Generator/Tools/bakuModel.test.js` işlədin. `node Generator/Tools/bakuModel.js` bölgələri göstərir. OXU.md üzrə həmin bölgələri yenidən yığın və xəritəni idxal edin. Logs/r_*.txt daxilində “Baku.glb matches” sətri bölgədə tətbiq sayını göstərir. Qonşu bölgələrin sərhəd zolaqları üst-üstə düşür. Təkrarsız say üçün hər bölgənin `data/full/regions/<id>/bakuMatches.json` faylındakı nömrələri birləşdirin. Bu siyahı generatorun uyğunlaşdırdığı qeydləri göstərir.
+
+Boş sahəyə bina əlavə olunmazdan əvvəl generator divarları və daxili sahəni yoxlayır. Hər konturun ilk nöqtəsinin aid olduğu bölgədə `bakuCoverage.json` yaranır. Oradakı `matched` uyğunlaşan, `added` yeni yerləşdirilən, `existing` və `touching` mövcud tikili sahəsi ilə kəsişən, `blocked` isə digər maneəyə rast gələn və ya nümunəsi çatmayan konturlardır. `consulate` əvvəlki girişin saxlandığını göstərir. Kəsişmə binanın eyniliyini təsdiq etmir.
+
+Tam mənbə həndəsəsi üçün `node Generator/Tools/bakuSource.js` işlədin, sonra Unreal Engine 5.9-da `Baku/Scripts/baku_model.py` skriptini PythonScript commandlet ilə başladın. Skript bütün bina hissələrini `/Game/World/BakuModel` altında saxlayır. Bakı Kristal Zalı və Dəniz Mall ayrıca divar indeksləri olmadan öz GLB hissələrinə daxildir. Bu qovluq oyun paketinə daxil olur, lakin küçə xəritəsinə ikinci dəfə yerləşdirilmir. Model və çıxış faylları şəxsi iş qovluğunda qalmalıdır.
+
+Mənbə istifadəçinin təqdim etdiyi şəxsi modeldir. Abşeron 1:1 © Bakhtiyar Hasanov, Tedroid. Xəritə © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL 1.0), Overture Maps, 3D-GloBFP, Copernicus, NASA SRTM. Modelin açıq yayım icazəsi təsdiqlənməyib.

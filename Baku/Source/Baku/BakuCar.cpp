@@ -66,12 +66,24 @@ void ABakuCar::Setup(int32 Model, const FLinearColor& Color)
 }
 void ABakuCar::OnHit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent* OtherComp, FVector Push, const FHitResult& H)
 {
+	// Yanal zərbədə əvvəlki yoxuş sürətini saxla. Hər təmas yeni sıçrayış yaratmasın.
+	if (Other && Other->IsA<ABakuCar>() && FMath::Abs(H.ImpactNormal.Z) < .65)
+	{
+		if (ImpactTime <= 0) ImpactClimb = FMath::Max(0.f, (float)LastV.Z);
+		ImpactTime = .32f;
+	}
 	const float Dv = Push.Size() / FMath::Max(Mass, 1.f) / 100; const FVector O = Other ? Other->GetVelocity() : FVector::ZeroVector; SinceHit = 0; HitSpeed = FMath::Max3(HitSpeed, (float)LastV.Size2D(), (float)O.Size2D()); if (Dv > 1.2f) { Worst = FMath::Max(Worst, Dv); if (IsPlayerControlled() || bTest) { Knocks++; if (bTest) { const FVector Q = GetActorLocation(); UE_LOG(LogTemp, Display, TEXT("BAKU hit %s / %s at %.1f, %.1f, %.1f m/s"), *GetNameSafe(Other), *GetNameSafe(OtherComp), -Q.X / 100, Q.Y / 100, Dv); } Bump = FMath::Max(Bump, FMath::Clamp(Dv / 9, .12f, 1.f)); } }
 }
 // A crash may push, turn and stop a car, but it never throws it up or makes it faster than the two cars were.
 void ABakuCar::Calm(float Dt)
 {
 	SinceHit += Dt; FVector V = Box->GetPhysicsLinearVelocity(); const FVector Old = V;
+	if (ImpactTime > 0)
+	{
+		ImpactTime -= Dt;
+		const double RoadClimb = FMath::Max(0., FVector::DotProduct(V, Nose()) * Nose().Z);
+		V.Z = FMath::Min(V.Z, FMath::Max((double)ImpactClimb, RoadClimb) + 65.);
+	}
 	if (SinceHit < .3f) { V.Z = FMath::Min(V.Z, LastV.Z + 90 + 981 * Dt * 3); const double S = V.Size2D(), Most = HitSpeed + 150; if (S > Most) { V.X *= Most / S; V.Y *= Most / S; } FVector W = Box->GetPhysicsAngularVelocityInRadians(); const FVector Up = GetActorUpVector(); const double Turn = FMath::Clamp(FVector::DotProduct(W, Up), -5., 5.); FVector Tip = W - Up * FVector::DotProduct(W, Up); if (Tip.Size() > 1.6) Tip = Tip.GetSafeNormal() * 1.6; const FVector N = Up * Turn + Tip; if (!N.Equals(W, .01)) Box->SetPhysicsAngularVelocityInRadians(N); } else HitSpeed = 0;
 	V.Z = FMath::Min(V.Z, 260 + .5 * V.Size2D()); if (!V.Equals(Old, .5)) Box->SetPhysicsLinearVelocity(V); LastV = V; Still = V.SizeSquared() < 400 ? Still + Dt : 0;
 }
@@ -92,13 +104,53 @@ FString ABakuCar::Tyres() const { FString S = TEXT("   tyres (steer/slip/load):"
 void ABakuCar::Force(float Dt)
 {
 	const FVector Up = GetActorUpVector(), Vel = Box->GetPhysicsLinearVelocity() / 100, Spinning = Box->GetPhysicsAngularVelocityInRadians(); Speed = FVector::DotProduct(Vel, Nose()); const float V = FMath::Abs(Speed);
-	const bool bDriven = bTest || IsPlayerControlled(); if (bLeaving && (!bDriven || Gas * Speed > .1f)) bLeaving = false; const float G = bTest ? TestGas : bLeaving ? (Speed > 0 ? -1 : 1) : bDriven ? Gas : 0, S = bTest ? TestSteer : bDriven ? Steer : 0; Hand = bDriven && (bTest ? TestHand : bHand) ? 1 : 0;
-	Pedal = FMath::FInterpConstantTo(Pedal, G, Dt, FMath::Abs(G) > FMath::Abs(Pedal) ? (G * Speed < 0 ? 11.f : 7.f) : 14);
-	// sükan çevrilir, atılmır; sürətdə təkərin tuta biləcəyi bucaqdan bir az artığına qədər. Sürüşəndə əks tərəfə çevirmək üçün hədd açılır.
-	Turned = FMath::FInterpConstantTo(Turned, S, Dt, FMath::Abs(S) < .05f || S * Turned < 0 ? FMath::Lerp(9.f, 6.5f, FMath::Clamp(V / 35, 0.f, 1.f)) : FMath::Lerp(5.5f, 3.2f, FMath::Clamp(V / 35, 0.f, 1.f)));
-	const FVector Side = GetActorRightVector(); const float Drift = V > 3 ? FMath::RadiansToDegrees(FMath::Atan2((float)FVector::DotProduct(Vel, Side), FMath::Max(V, 1.f))) : 0; float Limit = FMath::Min(UBakuDrive::Lock, FMath::RadiansToDegrees(FMath::Atan(Base * 13.f / FMath::Max(V * V, 1.f))) + FMath::Lerp(3.2f, 1.8f, FMath::Clamp(V / 38, 0.f, 1.f))); if (Turned * Drift > 0) Limit = FMath::Min(UBakuDrive::Lock, Limit + FMath::Abs(Drift)); Wheel = Turned * (.75f + .25f * FMath::Abs(Turned)) * Limit;
-	// irəli və geri: əks pedal əvvəl əyləcdir, maşın dayanandan sonra istiqaməti dəyişir
-	float Go = 0, Halt = 0; if (bLoose && !bDriven) Halt = .42f; else if (FMath::Abs(Pedal) > .02f) { if (Pedal > 0) { if (Speed < -.6f) Halt = Pedal; else { Go = Pedal; if (Gear < 1) Gear = 1; } } else { if (Speed > .6f) Halt = -Pedal; else { Gear = 0; Go = -Pedal * FMath::Clamp(1.2f - V / 11, 0.f, 1.f); } } } else if (V < .8f || !bDriven) Halt = 1;
+	const bool bDriven = bTest || IsPlayerControlled();
+	if (bLeaving && (!bDriven || Gas * Speed > .1f)) bLeaving = false;
+	const bool bStop = bLeaving || (bTest ? TestBrake : bDriven && bFootBrake);
+	const float G = bDriven && !bStop ? FMath::Clamp(bTest ? TestGas : Gas, -1.f, 1.f) : 0.f;
+	const float S = bDriven ? FMath::Clamp(bTest ? TestSteer : Steer, -1.f, 1.f) : 0.f;
+	Hand = bDriven && (bTest ? TestHand : bHand) ? 1.f : 0.f;
+	// Əyləc qazı dərhal kəsir. İstiqamət dəyişəndə əvvəlki pedalın qalığı saxlanmır.
+	if (bStop || !bDriven || Pedal * G < 0) Pedal = 0;
+	const float Rate = FMath::Abs(G) < FMath::Abs(Pedal) ? 14.f : G * Speed < 0 ? 12.f : 7.f;
+	Pedal = FMath::FInterpConstantTo(Pedal, G, Dt, Rate);
+
+	// Sürətli yolda kiçik sükan hərəkətlərinə həssaslığı azaldırıq.
+	const float Fast = FMath::SmoothStep(12.f, 34.f, V);
+	const bool bCenter = FMath::Abs(S) < .05f || S * Turned < 0;
+	const float SteerRate = bCenter ? FMath::Lerp(9.f, 7.f, Fast) : FMath::Lerp(5.5f, 2.65f, Fast);
+	Turned = FMath::FInterpConstantTo(Turned, S, Dt, SteerRate);
+	const float Drift = V > 3 ? FMath::RadiansToDegrees(FMath::Atan2((float)FVector::DotProduct(Vel, GetActorRightVector()), V)) : 0;
+	const float Lateral = FMath::Lerp(13.f, Mass > 6000 ? 6.f : 9.5f, Fast);
+	float Limit = FMath::RadiansToDegrees(FMath::Atan(Base * Lateral / FMath::Max(V * V, 1.f)));
+	Limit += FMath::Lerp(3.2f, 1.45f, FMath::Clamp(V / 38, 0.f, 1.f));
+	if (Turned * Drift > 0) Limit += FMath::Abs(Drift);
+	const float Curve = FMath::Lerp(.25f, .52f, Fast);
+	Wheel = Turned * (1 - Curve + Curve * FMath::Abs(Turned)) * FMath::Min(UBakuDrive::Lock, Limit);
+
+	float Go = 0, Halt = 0;
+	const bool bReverse = G < -.02f;
+	const bool bChange = FMath::Abs(G) > .02f && bReverse != (Gear == 0);
+	// S ilə dayananda qısa fasilə təsadüfən geri getməyin qarşısını alır.
+	if (!bChange || V > .45f || Hand > .5f) DirectionHold = 0;
+	else DirectionHold += Dt;
+	if (!bDriven) Halt = bLoose ? .42f : 1.f;
+	else if (bStop) Halt = 1;
+	else if (bChange && DirectionHold < (bReverse ? .26f : .12f))
+	{
+		Halt = V < .8f ? 1.f : FMath::Abs(Pedal);
+	}
+	else if (FMath::Abs(G) > .02f)
+	{
+		if (bChange) { Gear = bReverse ? 0 : 1; Shift = 0; Pedal = 0; }
+		if (Pedal * Speed < 0 && V > .45f) Halt = FMath::Abs(Pedal);
+		else Go = FMath::Abs(Pedal) * (Gear == 0 ? FMath::Clamp(1.2f - V / 11, 0.f, 1.f) : 1.f);
+	}
+	else if (V < .8f) Halt = 1;
+	else if (Pedal * Speed < 0) Halt = FMath::Abs(Pedal);
+	else Go = FMath::Abs(Pedal);
+	bBrakeLight = bDriven && (bStop || Hand > .5f || (Halt > .02f && FMath::Abs(G) > .02f));
+	if (Gear > 1 && V < 1.f) { Gear = 1; Shift = 0; }
 	Gearbox(Dt); Move->Drive(Go, Halt, Wheel, Hand > .5f, Gear ? Gear : -1);
 	{
 		const float Fore = FMath::Clamp((Speed - WasSpeed) / FMath::Max(Dt, .004f), -14.f, 10.f), Across = FMath::Clamp(Speed * (float)FVector::DotProduct(Spinning, Up), -14.f, 14.f); WasSpeed = Speed; PushF = FMath::FInterpTo(PushF, Fore, Dt, 8); PushA = FMath::FInterpTo(PushA, Across, Dt, 8);
@@ -112,7 +164,7 @@ void ABakuCar::Force(float Dt)
 		Wheels[I]->SetRelativeRotation(FQuat(FVector::UpVector, FMath::DegreesToRadians(I < 2 ? Wheel : 0) - UE_HALF_PI) * FQuat(FVector::ForwardVector, -Turning[I]) * FQuat(FVector::UpVector, bLeft ? UE_PI : 0));
 	}
 	// dayanıqlıq nəzarəti: arxa sürüşəndə, yəni maşın sükanın göstərdiyindən çox fırlananda onu sakitləşdirir. Köhnə maşınlarda zəifdir, əl əyləcində söndürülür.
-	if (Touch >= 3 && V > 4) { const float Is = FVector::DotProduct(Spinning, Up), Most = 13.f / V, Aim = FMath::Clamp(Speed * FMath::Tan(FMath::DegreesToRadians(Wheel)) / (Base * (1 + V * V / 1500)), -Most, Most), Over2 = FMath::Abs(Is - Aim) - .1f; const float Heavy = Mass * (Base * Base * 2.6f + HalfTrack * HalfTrack * 5) / 12 * 10000;
+	if (Touch >= 3 && V > 4) { const float Is = FVector::DotProduct(Spinning, Up), Most = Lateral / V, Aim = FMath::Clamp(Speed * FMath::Tan(FMath::DegreesToRadians(Wheel)) / (Base * (1 + V * V / 1500)), -Most, Most), Over2 = FMath::Abs(Is - Aim) - .1f; const float Heavy = Mass * (Base * Base * 2.6f + HalfTrack * HalfTrack * 5) / 12 * 10000;
 		// sükanı çevirən kimi maşın dönməyə başlasın: çatmayan fırlanmanı əlavə edir, sürüşəndə qarışmır
 		if (Hand < .5f && Is * Aim >= 0 && FMath::Abs(Is) < FMath::Abs(Aim) && FMath::Abs(Drift) < 9) Box->AddTorqueInRadians(Up * (Aim - Is) * Heavy * (Mass > 6000 ? 1.5f : 4.5f));
 		if (Over2 > 0 && (Is * Aim <= 0 || FMath::Abs(Is) > FMath::Abs(Aim)) && Hand < .5f) Box->AddTorqueInRadians(Up * FMath::Sign(Aim - Is) * Over2 * Mass * (Base * Base * 2.6f + HalfTrack * HalfTrack * 5) / 12 * (bOld ? 3.f : 7.f) * 10000); }
@@ -129,12 +181,23 @@ void ABakuCar::Tick(float Delta)
 	{ const float Push = Delta > .001f ? FMath::Clamp((Speed - LastSpeed) / Delta, -12.f, 9.f) : 0; LastSpeed = Speed; Pull = FMath::FInterpTo(Pull, Push, Delta, 2.6f); Sway = FMath::FInterpTo(Sway, Turned * 5 * FMath::Clamp(V / 12, 0.f, 1.f), Delta, 2.2f); if (Cam < 2) { const auto& M = Baku::City().Cars[ModelIndex]; Arm->TargetArmLength = ((Cam ? 640 : 385) + M.Length * (Cam ? 90 : 60)) * (1 + .1f * FMath::Clamp(V / 40, 0.f, 1.f)) + Pull * 5; } }
 	if (Cam < 2) { const float Follow = OrbitIdle < .3f ? 22 : FMath::Lerp(4.f, 8.5f, FMath::Clamp(V / 18, 0.f, 1.f)); CamYaw += FMath::FindDeltaAngleDegrees(CamYaw, (double)(Yaw + OrbitYaw + (OrbitIdle > 1.6f ? Sway : 0))) * (1 - FMath::Exp(-Follow * Delta)); const float Pitch = FMath::FInterpTo(Arm->GetComponentRotation().Pitch, OrbitPitch + Slope * .75f, Delta, OrbitIdle < .3f ? 22 : 5); Arm->SetWorldRotation(FRotator(Pitch, CamYaw, 0)); }
 	else { CamYaw = Yaw + OrbitYaw; Arm->SetWorldRotation(FRotator(Slope + OrbitPitch + 10, CamYaw, 0)); }
-	if (Tail) Tail->SetScalarParameterValue(TEXT("Brake"), IsPlayerControlled() && (Gas * Speed < -.4f || bHand) ? 1 : 0);
+	if (bRearView && IsPlayerControlled())
+	{
+		// Kapotdan arxaya baxanda salon kameranın qarşısını kəsməsin.
+		if (Cam == 2) Arm->SetRelativeLocation(FVector(-Baku::City().Cars[ModelIndex].Length * 51, 0, 65));
+		Arm->SetWorldRotation(FRotator(Cam == 2 ? -6.f : -9.f, Yaw + 180.f, 0));
+	}
+	else if (Cam == 2)
+	{
+		const auto& M = Baku::City().Cars[ModelIndex];
+		Arm->SetRelativeLocation(FVector(M.Length * 22, 0, M.Height * 26));
+	}
+	if (Tail) Tail->SetScalarParameterValue(TEXT("Brake"), bBrakeLight ? 1 : 0);
 	const float Night = ABakuTraffic::Night(); for (auto& L : Lamps) L->SetIntensity(Night > .3f && IsPlayerControlled() ? 900 * Night : 0);
 }
 void ABakuCar::OnYaw(float V) { if (V) { OrbitYaw = FMath::UnwindDegrees(OrbitYaw + V * 1.6f); OrbitIdle = 0; } }
 void ABakuCar::OnPitch(float V) { if (V) { OrbitPitch = FMath::Clamp(OrbitPitch + V * 1.2f, -55.f, 14.f); OrbitIdle = 0; } }
-bool ABakuCar::Abs() const { for (int32 I = 0; I < Move->Wheels.Num(); I++) if (Move->GetWheelState(I).bABSActivated) return Speed > 2; return false; }
+bool ABakuCar::Abs() const { for (int32 I = 0; I < Move->Wheels.Num(); I++) if (Move->GetWheelState(I).bABSActivated) return FMath::Abs(Speed) > 2; return false; }
 void ABakuCar::View() { Cam = (Cam + 1) % 3; const bool bHood = Cam == 2; const auto& M = Baku::City().Cars[ModelIndex]; Arm->TargetArmLength = bHood ? 0 : 330 + M.Length * 62; Arm->SocketOffset = bHood ? FVector::ZeroVector : FVector(0, 0, 62); Arm->SetRelativeLocation(bHood ? FVector(M.Length * 22, 0, M.Height * 26) : FVector(0, 0, 40)); Arm->bEnableCameraLag = !bHood; }
 // R: maşını təkərlərinin üstünə, ən yaxın küçənin sağ zolağında boş yerə qoyur. Avtobus və ya maşın olan yer seçilmir.
 void ABakuCar::Flip()
@@ -150,15 +213,21 @@ void ABakuCar::Flip()
 			bool bFree = true; for (const auto& O : Near) if (FVector::DistSquared2D(O.Key, Q) < FMath::Square(O.Value + Mine)) { bFree = false; break; } if (bFree) { Best = Cost; To = Q + FVector(0, 0, Middle(ModelIndex) + 30); Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
 		}
 	}
-	CamYaw = Yaw; OrbitYaw = 0; Pedal = 0; Gear = 1; SetActorLocationAndRotation(To, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics); Box->SetPhysicsLinearVelocity(FVector::ZeroVector); Box->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); LastV = FVector::ZeroVector;
+	CamYaw = Yaw; OrbitYaw = 0; Pedal = Turned = Wheel = Shift = DirectionHold = 0;
+	Speed = LastSpeed = WasSpeed = Pull = Sway = ImpactTime = 0;
+	bLeaving = false; Gear = 1; SetActorLocationAndRotation(To, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics); Box->SetPhysicsLinearVelocity(FVector::ZeroVector); Box->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); LastV = FVector::ZeroVector;
 }
 // E on the move: the car brakes by itself and the driver gets out when it has nearly stopped; the pedals cancel it
 bool ABakuCar::Horn = false;
-void ABakuCar::Leave() { if (Driver && FMath::Abs(Speed) >= 1.5f) { bLeaving = !bLeaving; return; } bLeaving = false; Horn = false; if (Driver) { auto* D = Driver.Get(); Driver = nullptr; D->GetOut(this); } }
+void ABakuCar::Leave() { if (Driver && FMath::Abs(Speed) >= 1.5f) { bLeaving = !bLeaving; return; } bLeaving = bHand = bFootBrake = bRearView = false; Gas = Steer = Pedal = DirectionHold = 0; Horn = false; if (Driver) { auto* D = Driver.Get(); Driver = nullptr; D->GetOut(this); } }
 void ABakuCar::MapKey() { if (auto* PC = Cast<APlayerController>(GetController())) if (auto* H = PC->GetHUD<ABakuHUD>()) H->Map2(); }
 void ABakuCar::NightKey() { if (auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) S->Set((S->Part + 1) % 3); }
 void ABakuCar::SetupPlayerInputComponent(UInputComponent* In)
 {
-	In->BindAxis(TEXT("Forward"), this, &ABakuCar::OnGas); In->BindAxis(TEXT("Right"), this, &ABakuCar::OnSteer); In->BindAxis(TEXT("Turn"), this, &ABakuCar::OnYaw); In->BindAxis(TEXT("Look"), this, &ABakuCar::OnPitch);
+	In->BindAction(TEXT("CarBrake"), IE_Pressed, this, &ABakuCar::BrakeOn);
+	In->BindAction(TEXT("CarBrake"), IE_Released, this, &ABakuCar::BrakeOff);
+	In->BindAction(TEXT("CarRear"), IE_Pressed, this, &ABakuCar::RearOn);
+	In->BindAction(TEXT("CarRear"), IE_Released, this, &ABakuCar::RearOff);
+	In->BindAxis(TEXT("CarPedal"), this, &ABakuCar::OnGas); In->BindAxis(TEXT("Right"), this, &ABakuCar::OnSteer); In->BindAxis(TEXT("Turn"), this, &ABakuCar::OnYaw); In->BindAxis(TEXT("Look"), this, &ABakuCar::OnPitch);
 	In->BindAction(TEXT("Jump"), IE_Pressed, this, &ABakuCar::HandOn); In->BindAction(TEXT("Jump"), IE_Released, this, &ABakuCar::HandOff); In->BindAction(TEXT("Use"), IE_Pressed, this, &ABakuCar::Leave); In->BindAction(TEXT("Reset"), IE_Pressed, this, &ABakuCar::Flip); In->BindAction(TEXT("View"), IE_Pressed, this, &ABakuCar::View); In->BindAction(TEXT("Horn"), IE_Pressed, this, &ABakuCar::HornOn); In->BindAction(TEXT("Horn"), IE_Released, this, &ABakuCar::HornOff); In->BindAction(TEXT("Map"), IE_Pressed, this, &ABakuCar::MapKey); In->BindAction(TEXT("Night"), IE_Pressed, this, &ABakuCar::NightKey);
 }
