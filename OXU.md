@@ -51,7 +51,20 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 - `CarLamps.inl`: arxa və ön işıqların yeri maşın modellərindən götürülüb.
 - Yoxlama: `drive.ps1 -extra "-nullrhi -BakuTrafficLog -DriveAt=457_1330 -BakuClock=12:00"`: orta sürət, sərt dönmə, avtobus zolağına girən maşınların payı.
 
+## Sea Breeze, dəniz və bulvar
+
+- **Sea Breeze:** nəyin harada olduğu `seabreezePlan.js` faylındadır (oyun metrləri, hər sətir bir ev, hovuz və ya çətir cərgəsi), görünüşü `seabreeze.js` çəkir. Bölgələr: `29_94`, `49_94`. Tikilməmiş binalar beton karkas kimi qalır, xəritədə də belədir.
+- **Çimərlik:** `beach.js` qumlu sahilin yerini suya doğru maili edir. Sea Breeze-də su xəritədəki sahil xəttindən geri çəkilib (`exports.retreat`).
+- **Dəniz:** `BakuSea.*` kameranın altında su şəbəkəsi qurur, dalğanı və köpüyü `M_BakuWater` verir (`Baku/Scripts/sea.py`). Sahilə məsafə xəritəsi: `node --max-old-space-size=5000 Generator/Tools/sea_full.js`, sonra `try.ps1 -s sea.py`. Xəritədəki köhnə düz səthi oyun gizlədir.
+- **Bulvar:** `boulevard.js` (Kiçik Venesiya, Mirvari, paraşüt qülləsi, fəvvarələr, karusellər, körpülər, suya enən pillələr), bölgə `m11_m23`.
+- **Tez şəkil (oyunu açmadan):** görünüşləri `Logs/look.json` faylına yazın, sonra `try.ps1 -s sea_look.py`. Ağac, insan və fənər görünmür.
+
 ## Maşın sürüşü (Chaos Vehicles)
+
+- W və ya RT qaz verir. S və ya LT əvvəl əyləci sıxır, dayanandan sonra basılı qalarsa geri ötürməyə keçir. Qeympadın sol çubuğu maşında yalnız sükanı idarə edir.
+- Sol Shift və ya RB ilə geri ötürməyə keçmədən dayanmaq olur. Qazla eyni vaxtda basıldıqda əyləc üstünlük alır. Space və ya A əl əyləcidir.
+- B düyməsini (qeympadda sağ üz düyməsini) basılı saxlayanda kamera arxaya baxır. V və ya sağ çubuğa basmaq yaxın, uzaq və kapot görünüşlərini dəyişir.
+
 
 - `BakuDrive.*`: mühərrik, ötürücü, asqı, təkər tutuşu. Ölçülər modeldən gəlir (`BakuData/cars.json`: kütlə, güc, təkər, oxlar). Çəkən ox və ABS olmayan köhnə maşınlar faylın əvvəlindəki siyahılardadır.
 - `BakuCar.*`: pedal, sükan, kamera, işıqlar. Maşın aktorunun burnu +X-dir, modellərin burnu +Y, çevirmə `ABakuCar::Stand`.

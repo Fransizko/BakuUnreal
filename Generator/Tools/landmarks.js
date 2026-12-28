@@ -112,7 +112,7 @@ mark(253082269,(r,{cx,cz},y)=>{solid({o:r,h:[]},M.concrete,y-1.5,y+.8);wall(M.sh
 
 
 // Qız Qalası keeps its OSM outline but gets ribbed stone. Paraşüt Qülləsi
-{const x=X(49.8440045),z=Z(40.3685653),y=YR(x,z);lathe(x,z,[[4,y],[2.4,y+12],[1.6,y+60],[5,y+62],[5,y+65],[.6,y+66],[.3,y+75]],M.metal,8)}
+// the parachute tower is in boulevard.js
 // Bakı Gözü: 60 m Ferris wheel with 30 cabins, parallel to the shore
 if(!BOUGHT.wheel){const x=X(49.837584),z=Z(40.354717),y=YR(x,z),R=27,cy=y+32,d=[.25,.97],n=[-.97,.25];const p=(a,r,o=0)=>[x+d[0]*Math.cos(a)*r+n[0]*o,cy+Math.sin(a)*r,z+d[1]*Math.cos(a)*r+n[1]*o];
  const bar=(a,b,w)=>{const q=norm(sub(b,a)),s=norm(cross(q,Math.abs(q[1])>.9?[1,0,0]:UP)),t=norm(cross(q,s)),c=(P,i)=>P.map((v,k)=>v+(s[k]*(i%3?1:-1)+t[k]*(i<2?1:-1))*w/2),m=a.map((v,k)=>(v+b[k])/2);for(let i=0;i<4;i++)face4(M.white,c(a,i),c(b,i),c(b,(i+1)%4),c(a,(i+1)%4),m,true)};

@@ -33,7 +33,7 @@ if MODE == 'prep':
     say('DONE'); sys.exit(0)
 i, n = int(sys.argv[2]), int(sys.argv[3]); S = os.path.join(P, 'Saved', 'World'); os.makedirs(S, exist_ok=True); mine = os.path.join(S, 'part%d.json' % i); done = {}
 # every share keeps its own list; the lists of the others are only read for pieces this one does not know, never written back
-for f in os.listdir(S):
+for f in sorted(os.listdir(S), key=lambda q: os.path.getmtime(os.path.join(S, q))):
     if f != os.path.basename(mine): done.update(json.load(open(os.path.join(S, f))))
 if os.path.exists(mine): done.update(json.load(open(mine)))
 common = {}

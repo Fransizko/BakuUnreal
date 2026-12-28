@@ -63,6 +63,11 @@ const seaH=[];for(let j=0;j<=NZ;j+=2)for(let i=0;i<=NX;i+=2)if(isSea(minX+i*gx,m
 if(!RG)for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*(NX+1)+i;H[k]=isSea(minX+i*gx,minZ+j*gz)?-6:Math.max(H[k]-SEA,1.6)}
 const Y=(x,z)=>{const u=clamp((x-minX)/gx,0,NX-1e-6),v=clamp((z-minZ)/gz,0,NZ-1e-6),i=u|0,j=v|0,a=u-i,b=v-j,k=j*(NX+1)+i,h00=H[k],h10=H[k+1],h01=H[k+NX+1],h11=H[k+NX+2];
  return a+b<1?h00+(h10-h00)*a+(h01-h00)*b:h11+(h01-h11)*(1-a)+(h10-h11)*(1-b)};
+function split(l,step){const o=[l[0]];for(let i=0;i+1<l.length;i++){const a=l[i],b=l[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return o}
+const nrm=(l,i)=>{const d=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],q=Math.hypot(x,z)||1;return[-z/q,x/q]},a=i?d(l[i-1],l[i]):null,b=i+1<l.length?d(l[i],l[i+1]):null;if(!a)return b;if(!b)return a;let x=a[0]+b[0],z=a[1]+b[1];const q=Math.hypot(x,z);if(q<.3)return b;x/=q;z/=q;const m=Math.min(1.6,1/Math.max(.2,x*a[0]+z*a[1]));return[x*m,z*m]};
+const SHALLOW=RG?new Uint8Array(RW*RH):null; // sandy bottom by the beaches
+const SHORE=RG?require('./beach')({osm,polys,line,split,nrm,H,NX,NZ,gx,gz,minX,minZ,isSea,inB,inside,dry:f=>{let n=0;for(let z=0;z<RH;z++)for(let x=0;x<RW;x++){const i=z*RW+x;if(seaMask[i]){const k=f(minX+x+.5,minZ+z+.5);if(k===2){seaMask[i]=0;C[i]=5;n++}else if(k)SHALLOW[i]=1}}return n}}):null;
+if(land)require('./boulevard').level({osm,X,Z,polys,inside,H,NX,NZ,gx,gz,minX,minZ,at:Y});
 let UP_=null;const YR=(x,z)=>Math.max(Y(x,z),1.5)+(UP_?UP_(x,z):0);const BR=RG?JSON.parse(fs.readFileSync(P.join(D,'full/bridges.json'))):{nodes:{},ways:[]},RAISED=new Set(BR.ways);const LOW=RG&&fs.existsSync(P.join(D,'full/lows.json'))?JSON.parse(fs.readFileSync(P.join(D,'full/lows.json'))):{nodes:{},ways:{},foot:[]},FOOTX=new Set(LOW.foot.flatMap(q=>q.ids));
 if(process.env.GRADE_DUMP){fs.writeFileSync(process.env.GRADE_DUMP,Buffer.from(H.buffer));fs.writeFileSync(process.env.GRADE_DUMP+'.json',JSON.stringify({NX,NZ,gx,gz,minX,minZ}));process.exit(0)}
 const PADS=land?require('./pads')({osm,polys}):[];if(RG){const L=JSON.parse(fs.readFileSync(P.join(D,'full/pads.json')));for(const p of PADS)p.level=L.find(q=>q.key===p.key)?.level;}else require('./grade')({osm,X,Z,H,NX,NZ,gx,gz,minX,minZ,Y,isSea,pads:PADS});if(!RG)fs.writeFileSync(P.join(D,'purchased/levels.json'),JSON.stringify(Object.fromEntries(PADS.map(p=>[p.key,+p.level.toFixed(2)]))));
@@ -104,8 +109,6 @@ const streets=[],zebras=[],walks=[];
 // roads
 const RD={motorway:[16,.2],motorway_link:[6.5,.194],trunk:[14,.2],primary:[12,.196],secondary:[10,.192],tertiary:[8.5,.188],trunk_link:[6,.194],primary_link:[6,.19],secondary_link:[6,.186],tertiary_link:[5.5,.184],residential:[6.5,.18],unclassified:[6.5,.176],living_street:[5.5,.172],service:[4.2,.165],pedestrian:[5,.16],footway:[2.2,.09],path:[1.8,.08],steps:[2.6,.11],cycleway:[2,.1],track:[3,.08]};
 const DRIVE=/^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)(_link)?$/;
-function split(l,step){const o=[l[0]];for(let i=0;i+1<l.length;i++){const a=l[i],b=l[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return o}
-const nrm=(l,i)=>{const d=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],q=Math.hypot(x,z)||1;return[-z/q,x/q]},a=i?d(l[i-1],l[i]):null,b=i+1<l.length?d(l[i],l[i+1]):null;if(!a)return b;if(!b)return a;let x=a[0]+b[0],z=a[1]+b[1];const q=Math.hypot(x,z);if(q<.3)return b;x/=q;z/=q;const m=Math.min(1.6,1/Math.max(.2,x*a[0]+z*a[1]));return[x*m,z*m]};
 function ribbon(l,w,lift,m,uvs=4){l=split(l,5);const n=Math.max(1,Math.ceil(w/4));for(let i=0;i+1<l.length;i++){const mx=(l[i][0]+l[i+1][0])/2,mz=(l[i][1]+l[i+1][1])/2;if(!inB(mx,mz,2))continue;const c=chunk(m,mx,mz),row=q=>{const N=nrm(l,q),r=[];for(let k=0;k<=n;k++){const s=(k/n-.5)*w,x=l[q][0]+N[0]*s,z=l[q][1]+N[1]*s;r.push(vert(c,[x,YR(x,z)+lift,z],UP,[x/uvs,z/uvs]))}return r},a=row(i),b=row(i+1);for(let k=0;k<n;k++)quad(c,a[k],a[k+1],b[k+1],b[k])}}
 function streetTile(m){return m===M.icherisheherSetts?2.45:m===M.oldTownSetts?1.95:m===M.oldTownWalk?1.2:4}
 function disc(p,r,lift,m){const uv=streetTile(m);if(!inB(p[0],p[1],2))return;const c=chunk(m,p[0],p[1]),o=vert(c,[p[0],YR(p[0],p[1])+lift,p[1]],UP,[p[0]/uv,p[1]/uv]);let f,l;for(let k=0;k<12;k++){const x=p[0]+Math.cos(k*Math.PI/6)*r,z=p[1]+Math.sin(k*Math.PI/6)*r,v=vert(c,[x,YR(x,z)+lift,z],UP,[x/uv,z/uv]);k?tri(c,o,l,v):f=v;l=v}tri(c,o,l,f)}
@@ -214,6 +217,7 @@ function arrow(c,d,v,y){const n=[-d[1],d[0]],q=(a,b)=>[c[0]+d[0]*a+n[0]*b,c[1]+d
 {let id=0;for(const a of signals){if(a.c!==undefined)continue;a.c=id;a.p=0;const q=[a];while(q.length){const b=q.pop();for(const o of signals)if(o.c===undefined&&Math.hypot(o.x-b.x,o.z-b.z)<42){o.c=id;o.p=Math.abs(Math.cos(o.h-a.h))>.72?0:1;q.push(o)}}id++}console.log('signals',signals.length,'junction groups',id,'zebras',zebraN,'stop lines',stopN,'passages',PASS.length)}
 
 // buildings
+const bakuModel=require('./bakuModel')(undefined,(x,z)=>inB(x,z,-500));
 const FL=[253081850,253081914,253082095],flames=[];const parts=osm.filter(e=>e.tags?.['building:part']).flatMap(e=>polys(e).map(q=>({e,q})));
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};let nb=0,badTri=0,areaErr=0;const passDone=new Set();const OLD=[X(49.8345),Z(40.3662)];
 const UV={[M.flagStone]:[0,2,8,4],[M.flagDeck]:[0,1.5,6,4],[M.railing]:[0,1,2,1],[M.governmentWindows]:[8,6.5,1,1],[M.qalaRibs]:[0,1,7.8,7.6],[M.qalaBase]:[0,1,2.4,2],[M.icherisheherWall]:[0,1,7,3.2],[M.nizami81]:[4.2,1,1,1],[M.shop]:[4,4.2,8,1],[M.arcade]:[3.2,6.6,4,2],[M.concrete]:[0,1,4,4],[M.cornice]:[0,1,4,4],[M.kerb]:[0,1,4,4],[M.white]:[0,2,8,4],[M.metal]:[0,2,8,4],[M.copper]:[0,2,8,4],[M.panel]:[0,3.3,12.8,4]};
@@ -329,7 +333,18 @@ function raise0(q,id,h0,t,park,use,rec){let cx=0,cz=0;for(const p of q.o){cx+=p[
  if((id===25402557||id===355441832)&&LMK.sites){SEAT=null;TINT=0;const k=require('./specials')({M,S:LMK.sites,solid,wall,YR,onRoad,area,tint:t=>{TINT=t}});if(k[id]({q,hi,lo,rec}))return}
  if(LMK.mansard&&!mn){FRONTS=FRONTS||require('./fronts').make({M,S:LMK.sites,YR,onRoad:(x,z)=>onRoad(x,z)||onWalk(x,z),mansard:LMK.mansard,lathe:LMK.lathe,dome:LMK.domeOf,triangulate,chunk,vert,tri,quad,UP,inside,hash,area,tint:t=>{TINT=t}});if(FRONTS.has(id)){SEAT=null;const T0=TINT;if(FRONTS.draw({q,id,h,hi,lo,rec,use}))return;TINT=T0}}
  if(bayil.draw({q,id,t,hi,lo,YR,rec,M,solid,entry,boxAt,cornice,area,onRoad,wall,roofbits,cx,cz,A,f}))return;
+ if(SBR&&(id<900000000||id>900900000?require('./seabreeze').kind(id):1)){const keep=SEAT,T0=TINT;SEAT=null;TINT=0;if(id<900000000||id>900900000){const r=SBR.building({q,id,h,hi,lo,rec});if(r){rec.top=r;TINT=T0;return}}else{const v=SBR.villa(q,id);if(v){SBR.drawVilla(v,id,rec);TINT=T0;return}}SEAT=keep;TINT=T0}
  { const keep=SEAT;SEAT=null;const r=require('./resort')({q,id,A,h,hi,lo,cx,cz,M,solid,boxAt,chunk,vert,quad,tri,area,hip,inside}); if(r){rec.top=r;return}SEAT=keep }
+ // Xüsusi modellər, keçidlər və hissələr ayrıca saxlanır.
+ if(bakuModel&&!old&&!t['building:part']&&!t.min_height&&!GLASS.has(id)&&
+    /^(yes|house|residential|apartments|detached|commercial|office)$/.test(t.building||'yes')&&
+    !rec.mosque&&!use&&!t.historic&&t['building:material']!=='glass'&&t.amenity!=='place_of_worship'){
+   const model=bakuModel.take(q,(x,z)=>onRoad(x,z)||onWalk(x,z));
+   if(model){
+     drawModel(model,rec,hi);
+     return;
+   }
+ }
  if(t['building:material']==='glass')return solid(q,M.glass,bot,top);if(old&&h<32){rec.old=true;rec.top=top;return solid(q,M.stone,bot,top)}if(GLASS.has(id)||/office/.test(t.building||'')&&h>25)return solid(q,M.glass,bot,top);
  if(use==='school'&&A>200){solid(q,M.school,bot,top);roofbits(q.o,cx,cz,A,top,f,M.school);const pr=entry(q.o);if(pr)portico(pr,hi);return}
  if(use==='hotel'&&h>27){wall(M.cornice,q.o,bot,hi,1);wall(M.shop,q.o,hi,hi+4.2,1);solid(q,M.hotelA,hi+4.2,top);roofbits(q.o,cx,cz,A,top,f,M.hotelA);rec.shop=true;return}
@@ -353,10 +368,14 @@ const CLEAR0=[];LM.push(...BOUGHT.gates);if(RG)LM.push(...require('./newmarks')(
 const PITS=[822375068,822375069,1413599163,1413599164,1413599165,1413599166,1413599167,1413599168,1413599169,1413599170];LM.push(...PITS); // temporary race buildings in front of Hökumət Evi are not built
 const CLEAR=PITS.map(id=>osm.find(e=>e.id===id&&e.type==='way')).filter(Boolean).map(e=>polys(e)[0].o).concat(CLEAR0);
 for(const id of BOUGHT.skip){const e=osm.find(e=>e.id===id&&e.type!=='node');if(!e||LM.includes(id))continue;if(e.tags.building)for(const q of polys(e)){fill([q.o,...q.h],7);if(e.tags.name)records.push({o:area(q.o)<0?q.o.slice().reverse():q.o,use:'landmark',shop:false,y:Math.max(...q.o.map(p=>YR(...p))),id})}LM.push(id)}
-for(const e of osm){const t=e.tags;if(e.id===418164347||!t||!(t.building||t['building:part'])||t.building==='no'||LM.includes(e.id))continue;for(const q of polys(e)){let cx=0,cz=0;for(const p of q.o){cx+=p[0];cz+=p[1]}cx/=q.o.length;cz/=q.o.length;if(OWNSHAPE.some(w=>w.id!==e.id&&inside(w.o,cx,cz)))continue;if(!inB(cx,cz,10)||Math.abs(area(q.o))<6)continue;
+// Sea Breeze: seabreeze.js, seabreezePlan.js
+const SBCTX={M,solid,chunk,vert,quad,tri,area,YR,Y,onRoad,clsAt,isSea,inB,hash,tint:t=>{TINT=t},records,lathe:LM.lathe,triangulate:(o,h)=>triangulate(o,h),props:EXTRA,ribbon,split,nrm,polys,osm,line,paint:(r,v)=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of r){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}for(let z=Math.floor(z0);z<=z1;z++)for(let x=Math.floor(x0);x<=x1;x++){if(!inB(x,z)||!inside(r,x+.5,z+.5))continue;const i=Math.floor(z-minZ)*RW+Math.floor(x-minX);if(v===7||C[i]!==6&&C[i]!==7&&C[i]!==8)C[i]=v}}},SBR=RG&&minX<13100&&maxX>7000&&maxZ>23000?require('./seabreeze').make(SBCTX):null,BVD=land?require('./boulevard'):null;
+for(const e of osm){const t=e.tags;if(e.id===418164347||!t||!(t.building||t['building:part'])||t.building==='no'||LM.includes(e.id))continue;for(const q of polys(e)){let cx=0,cz=0;for(const p of q.o){cx+=p[0];cz+=p[1]}cx/=q.o.length;cz/=q.o.length;if(SBR&&!require('./seabreeze').kind(e.id)&&SBR.replaces(cx,cz,Math.abs(area(q.o))))continue;if(BVD&&BVD.ids.includes(e.id)){fill([q.o],7);continue}if(OWNSHAPE.some(w=>w.id!==e.id&&inside(w.o,cx,cz)))continue;if(!inB(cx,cz,10)||Math.abs(area(q.o))<6)continue;
   if(t['building:part']&&LM.some(id=>{const w=osm.find(k=>k.id===id);return w&&inside(polys(w)[0].o,cx,cz)}))continue;const park=green(cx,cz);fill([q.o,...q.h],7);
   if(FL.includes(e.id)){flames.push({r:q.o,h:num(t.height),cx,cz});continue}
   const lv=num(t['building:levels']);let h=num(t.height)||(lv?lv*3.3+1:0);if(!t['building:part']&&h>60&&parts.some(p=>p.e.id!==e.id&&num(p.e.tags.min_height)>0&&inside(q.o,p.q.o[0][0],p.q.o[0][1])))h=8;raise(q,e.id,h,t,park);nb++}}
+
+if(SBR)SBR.buildings();
 // Buildings seen only on satellite images (Overture / Microsoft), where OSM has none
 // Satellite classifications can mistake the fenced playing surfaces for roofs.
 const playPark=land?polys(osm.find(e=>e.id===1078885901))[0].o:[];
@@ -367,6 +386,34 @@ let ml=0,mlSkipped=0,mlRoad=0,mlRoadOut=0;{const list=JSON.parse(fs.readFileSync
   if(RG&&!inside(OLDCITY,...o[0])){const on=q=>{let c=0,k=0;const T=Math.max(1,Math.sqrt(A)/14);for(let x=x0-4;x<=x1+4;x+=T)for(let z=z0-4;z<=z1+4;z+=T)if(inside(q,x,z)){k++;if(onRoad(x,z))c++}for(let i=0;i<q.length;i++){const a=q[i],b2=q[(i+1)%q.length],L=Math.ceil(Math.hypot(b2[0]-a[0],b2[1]-a[1])/1.5);for(let j=0;j<L;j++)if(onRoad(a[0]+(b2[0]-a[0])*j/L,a[1]+(b2[1]-a[1])*j/L))c++}return c};
    if(on(o)){mlRoad++;let best=null;for(const r of[1,2,3,4,5.5]){for(let a=0;a<16&&!best;a++){const dx=Math.cos(a*Math.PI/8)*r,dz=Math.sin(a*Math.PI/8)*r,q=o.map(p=>[p[0]+dx,p[1]+dz]);if(!on(q)&&!q.some(p=>C[clamp(Math.floor(p[1]-minZ),0,RH-1)*RW+clamp(Math.floor(p[0]-minX),0,RW-1)]===7))best=[dx,dz]}if(best)break}if(!best){mlRoadOut++;mlSkipped++;return}for(const r of rs)for(const p of r){p[0]+=best[0];p[1]+=best[1]}}}
   fill(rs,7);raise({o,h:rs.slice(1)},900000001+i*7,b.h||(b.l?b.l*3.3+1:0),{},grass/n>.5);ml++})}
+function drawModel(model,rec,hi){
+  const {o,mat}=model;
+  let low=Infinity;
+  for(let i=0;i<o.length;i++)low=Math.min(low,steepest(o[i],o[(i+1)%o.length])[0]);
+  const cap=hi+Math.max(2.6,model.height-.35);
+  rec.o=o;rec.top=cap;
+  // Yamacda pəncərə sıralarını küçədən başlat, aşağı hissəni daşla ört.
+  SEAT=hi-low>.7?{y0:low-1.5,F:hi}:null;
+  try {
+    solid(model,mat===7?M.tower:mat===6?M.facadeB:mat===0?M.stone:M.house,low-1.5,cap);
+  } finally {SEAT=null}
+}
+if(bakuModel&&RG){
+  const report=bakuModel.complete({inside,own,inB,
+    occupied:(x,z)=>clsAt(x,z)===7,
+    blocked:(x,z)=>onRoad(x,z)||onWalk(x,z)||isSea(x,z)||green(x,z)||clsAt(x,z)===6||
+      inside(OLDCITY,x,z)||CLEAR.some(r=>inside(r,x,z))||OWNSHAPE.some(w=>inside(w.o,x,z)),
+    draw(m){
+      const ground=m.o.map(p=>YR(...p)),y=streetLevel(m.o,Math.min(...ground),Math.max(...ground));
+      const rec={id:-m.id,o:m.o,use:'',kind:'yes',shop:false,mosque:false,y};
+      fill([m.o,...m.h],7);records.push(rec);drawModel(m,rec,y);
+    }});
+  fs.writeFileSync(P.join(WH.dir,'bakuCoverage.json'),JSON.stringify(report));
+}
+if(bakuModel){
+  console.log('Baku.glb matches',bakuModel.used,'/',bakuModel.count);
+  if(RG) fs.writeFileSync(P.join(WH.dir,'bakuMatches.json'),JSON.stringify([...bakuModel.models()].filter(m=>m.used).map(m=>m.id)));
+}
 console.log('houses that reached the road',mlRoad,'left out',mlRoadOut,'of',ml);
 for(const[r,cx,cz,A,top]of mosques){const k=Math.min(7,Math.sqrt(A)*.3),pr=[[k,0],[k,k*.35],[k*1.04,k*.5],[k*.96,k*.85],[k*.72,k*1.2],[k*.38,k*1.45],[.12,k*1.62],[.1,k*1.62+1.2]].map(([a,b])=>[a,top+b]);LM.lathe(cx,cz,pr,M.metal,20);const c=r.slice().sort((a,b)=>(b[0]-cx)**2+(b[1]-cz)**2-(a[0]-cx)**2-(a[1]-cz)**2),mr=A>140?.95:.6,mh=A>400?26:A>140?17:11;for(const p of A>400?[c[0],c.find(q=>Math.hypot(q[0]-c[0][0],q[1]-c[0][1])>8)||c[0]]:[c[0]]){const x=p[0]+(cx-p[0])*.08,z=p[1]+(cz-p[1])*.08,y=YR(x,z);LM.lathe(x,z,[[mr*1.2,y-1],[mr,y+3],[mr*.85,y+mh],[mr*1.5,y+mh+.4],[mr*1.5,y+mh+1.3],[mr*.7,y+mh+1.31],[mr*.65,y+mh+3.6],[mr*.75,y+mh+3.7],[.05,y+mh+6.2]],M.ribbed,12)}}
 // İçərişəhər fortress wall with battlements (inland side of the Old City boundary)
@@ -393,7 +440,9 @@ let decks=0,posts=0;const rAt=(R,x,z)=>R[clamp(Math.floor(z-minZ+.5),0,RH-1)*RW+
 console.log('raised road pieces',decks,'pillars',posts);
 for(const[id,[l0,w,lift,hw,sides,,,up]]of streets.entries()){const l=split(l0,3);UP_=up||null;for(const s of sides){let prev=-1,acc=8;const pw=hw==='living_street'?1.2:/primary|motorway|trunk/.test(hw)?3.2:hw==='secondary'?2.8:2.2,P0=(i,o)=>{const N=nrm(l,i);return[l[i][0]+N[0]*s*(w/2+o),l[i][1]+N[1]*s*(w/2+o)]};const UPR=[],Qm=i=>{const q=[P0(i,.02),P0(i+1,.02),P0(i+1,pw),P0(i,pw)];return[q,[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2]]};for(let i=0;i+1<l.length;i++){const [q,m]=Qm(i);UPR.push(!(up&&up(...m)>.35||rAt(ROADE,m[0],m[1])>4||LEVEL.has(id*2e5+i*2+(s>0?1:0))||!inB(m[0],m[1],6)||isSea(m[0],m[1])||clsAt(m[0],m[1])===7||q.some(p=>onRoad(p[0]+(m[0]-p[0])*.35,p[1]+(m[1]-p[1])*.35))||onRoad(m[0],m[1])))}
  for(let i=0;i<UPR.length;){let e=i;while(e<UPR.length&&UPR[e]===UPR[i])e++;if(UPR[i]&&e-i<4&&(i>0||e<UPR.length))for(let k=i;k<e;k++)UPR[k]=0;i=e} // scraps under 12 m are not raised at all
- const RISE=i=>(i===0||UPR[i-1])&&(i>=UPR.length||UPR[i])?.13:-.004;
+ // Kəsişmədə səki bordürünü yolun səviyyəsinə endir.
+ const RISE=i=>(i===0||UPR[i-1])&&(i>=UPR.length||UPR[i])&&
+   ![.35,pw*.5,pw].some(o=>onRoad(...P0(i,o)))?.13:-.004;
  for(let i=0;i+1<l.length;i++){const [q,m]=Qm(i);if(!UPR[i]){prev=-1;continue}kerb++;
   const sidewalk=inside(OLDCITY,...m)?M.oldTownWalk:M.paving,tile=streetTile(sidewalk),top=lift+.13,ta=lift+RISE(i),tb=lift+RISE(i+1),c=chunk(sidewalk,m[0],m[1]),v=(p,h,N)=>vert(c,[p[0],YR(p[0],p[1])+h,p[1]],N,[p[0]/tile,p[1]/tile]);quad(c,v(q[0],ta,UP),v(q[1],tb,UP),v(q[2],tb,UP),v(q[3],ta,UP));const N=nrm(l,i),kn=[-N[0]*s,0,-N[1]*s],k=chunk(M.kerb,m[0],m[1]),kv=(p,h)=>vert(k,[p[0],YR(p[0],p[1])+h,p[1]],kn,[(p[0]+p[1])/4,h]);quad(k,kv(q[0],lift-.1),kv(q[1],lift-.1),kv(q[1],tb),kv(q[0],ta));const on=[N[0]*s,0,N[1]*s],ov=(p,h)=>vert(k,[p[0],YR(p[0],p[1])+h,p[1]],on,[(p[0]+p[1])/4,h]);quad(k,ov(q[3],0),ov(q[2],0),ov(q[2],tb),ov(q[3],ta));
   const A=P0(i,pw*.55),B=P0(i+1,pw*.55);if(prev<0){prev=wn.length;wn.push([A[0],YR(...A)+top,A[1]])}we.push([prev,wn.length]);prev=wn.length;wn.push([B[0],YR(...B)+top,B[1]]);
@@ -416,8 +465,12 @@ const lots=[];for(const e of osm){const t=e.tags;if(t?.amenity!=='parking'||/und
  for(const e of osm){const t=e.tags;if(e.type!=='node'||!t)continue;const x=X(e.lon),z=Z(e.lat);if(!inB(x,z,8))continue;if(t.highway==='bus_stop'){const r=near(x,z);if(!r)continue;let d=[x-r[0][0],z-r[0][1]],k=Math.hypot(...d);if(k<.5)continue;d=[d[0]/k,d[1]/k];const o=Math.max(k,r[1]/2+1.9),p=[r[0][0]+d[0]*o,r[0][1]+d[1]*o];if(onRoad(...p)||clsAt(...p)===7)continue;sh++;props.push([7,p[0],YR(...p)+.2,p[1],1,Math.atan2(-d[0],-d[1])])}
   if(t.highway==='street_lamp'&&!onRoad(x,z)){const r=near(x,z);props.push([4,x,YR(x,z)+.1,z,1,r?Math.atan2(r[0][0]-x,r[0][1]-z):0])}}
  for(const g of signals)props.push([6,g.x,g.y,g.z,1,g.h]);console.log('barriers',barr,'parking bays with cars',lots.length,'bus shelters',sh)}
+if(SBR)console.log('Sea Breeze palms',SBR.ground(props));
 // quay along the coastline
-for(const e of osm)if(e.tags?.natural==='coastline'){const l=split(line(e.geometry),5);if(l.length<2)continue;ribbon(l,11,.07,M.paving);for(let i=0;i+1<l.length;i++){const a=l[i],b=l[i+1];if(!inB((a[0]+b[0])/2,(a[1]+b[1])/2,2))continue;const na=nrm(l,i),nb2=nrm(l,i+1);for(const s of[-1,1]){const p=[a[0]+na[0]*5.5*s,a[1]+na[1]*5.5*s],q=[b[0]+nb2[0]*5.5*s,b[1]+nb2[1]*5.5*s];if(!isSea(...p)&&!isSea(...q))continue;const n=[na[0]*s,0,na[1]*s],c=chunk(M.concrete,p[0],p[1]),d=Math.hypot(q[0]-p[0],q[1]-p[1])/4;quad(c,vert(c,[p[0],-6,p[1]],n,[0,0]),vert(c,[q[0],-6,q[1]],n,[d,0]),vert(c,[q[0],YR(...q)+.07,q[1]],n,[d,2]),vert(c,[p[0],YR(...p)+.07,p[1]],n,[0,2]))}}}
+// the quay follows the ground closely, otherwise the ground shows through it
+function quayTop(l){const q=split(l,1.5),n=9,w=11;let was=null;for(let i=0;i<q.length;i++){const N=nrm(q,i),row=[];for(let k=0;k<=n;k++){const s=(k/n-.5)*w,x=q[i][0]+N[0]*s,z=q[i][1]+N[1]*s;row.push([x,YR(x,z)+.13,z])}if(was&&inB(q[i][0],q[i][1],3)){const c=chunk(M.paving,(q[i][0]+q[i-1][0])/2,(q[i][1]+q[i-1][1])/2),v=p=>vert(c,p,UP,[p[0]/4,p[2]/4]);for(let k=0;k<n;k++)quad(c,v(was[k]),v(was[k+1]),v(row[k+1]),v(row[k]))}was=row}}
+const QUAYS=SHORE?SHORE.runs.filter(r=>r[0]==='quay').map(r=>r[1]):osm.filter(e=>e.tags?.natural==='coastline').map(e=>split(line(e.geometry),5));if(SBR)for(const r of SHORE.runs)if(r[0]==='rock')SBR.rocks(r[1]);
+for(const l of QUAYS){if(l.length<2)continue;quayTop(l);for(let i=0;i+1<l.length;i++){const a=l[i],b=l[i+1];if(!inB((a[0]+b[0])/2,(a[1]+b[1])/2,2))continue;const na=nrm(l,i),nb2=nrm(l,i+1);for(const s of[-1,1]){const p=[a[0]+na[0]*5.5*s,a[1]+na[1]*5.5*s],q=[b[0]+nb2[0]*5.5*s,b[1]+nb2[1]*5.5*s];if(!isSea(...p)&&!isSea(...q))continue;const n=[na[0]*s,0,na[1]*s],c=chunk(M.concrete,p[0],p[1]),d=Math.hypot(q[0]-p[0],q[1]-p[1])/4;quad(c,vert(c,[p[0],-6,p[1]],n,[0,0]),vert(c,[q[0],-6,q[1]],n,[d,0]),vert(c,[q[0],YR(...q)+.07,q[1]],n,[d,2]),vert(c,[p[0],YR(...p)+.07,p[1]],n,[0,2]))}}}
 // street-facing edge of a footprint
 function entry(r){let best=null,bs=-1e9;const s=area(r)>0?1:-1;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<5)continue;const d=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[d[1]*s,-d[0]*s],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let rd=60;for(let k=2;k<60;k+=2)if(onRoad(m[0]+n[0]*k,m[1]+n[1]*k)){rd=k;break}if(clsAt(m[0]+n[0]*1.5,m[1]+n[1]*1.5)===7)rd+=60;const sc=Math.min(L,40)-rd*1.1;if(sc>bs){bs=sc;best={a,b,d,n,m,L}}}return best}
 function portico(e,y0){const w=Math.min(4.2,e.L*.3);for(const u of[-w,-w/3,w/3,w])boxAt(M.white,e.m,e.d,e.n,u-.28,u+.28,2.6,3.15,y0-1,y0+3.9);boxAt(M.cornice,e.m,e.d,e.n,-w-.7,w+.7,-.1,3.5,y0+3.9,y0+4.7);boxAt(M.concrete,e.m,e.d,e.n,-w-1,w+1,-.1,4.4,y0-1.2,y0+.16)}
@@ -481,7 +534,7 @@ if(land&&!BOUGHT.flames){const gxm=flames.reduce((s,f)=>s+f.cx/3,0),gzm=flames.r
 
 // trees
 const cls=(x,z)=>C[clamp(Math.floor(z-minZ),0,RH-1)*RW+clamp(Math.floor(x-minX),0,RW-1)];const trees=[];
-const tree=(x,z,force)=>{if(!inB(x,z,5)||isSea(x,z))return;const k=cls(x,z);if(k===7||k===4||(k===6&&!force))return;trees.push([x,z])};
+const tree=(x,z,force)=>{if(!inB(x,z,5)||isSea(x,z)||SBR&&SBR.bare(x,z))return;const k=cls(x,z);if(k===7||k===4||(k===6&&!force))return;trees.push([x,z])};
 for(const e of osm){if(e.type==='node'&&e.tags?.natural==='tree')tree(X(e.lon),Z(e.lat));if(e.tags?.natural==='tree_row'){for(const p of split(line(e.geometry),8))tree(...p)}}
 const firstSynthetic=trees.length;
 // crowns read from the open canopy height map (canopy.js). Only a mapped wood or park where that map shows nothing at all is planted as before
@@ -489,9 +542,10 @@ const CANOPY=[];for(const f of fs.readdirSync(P.join(__dirname,'data/full')).fil
 const taken=new Set(trees.map(p=>Math.floor(p[0]/4)+','+Math.floor(p[1]/4)));let real=0;for(const p of CANOPY){const k=Math.floor(p[0]/4)+','+Math.floor(p[1]/4);if(taken.has(k)||onRoad(p[0],p[1]))continue;taken.add(k);const n=trees.length;tree(p[0],p[1]);if(trees.length>n)real++}
 console.log('real trees',real,'of',CANOPY.length,'mapped by hand',firstSynthetic);
 for(const[r,den,holes]of woods){if(CANOPY.some(p=>inside(r,p[0],p[1])))continue;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of r){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}const n=Math.min(6000,(b-a)*(d-c)/den*1.6);for(let i=0;i<n;i++){const x=a+rnd()*(b-a),z=c+rnd()*(d-c);if(inside(r,x,z)&&!holes.some(h=>inside(h,x,z)))tree(x,z)}}
-const planted=new Set();
+const planted=new Set();if(SBR){console.log('Sea Breeze plants',SBR.planting(tree),JSON.stringify(SBR.stats))}
 const boulevard=land?polys(osm.find(e=>e.id===249016043))[0]:{o:[],h:[]};
 const LANTERNS=[],DOORS=[],JETS=!land?[]:require('./plaza')({doors:DOORS,M,osm,polys,line,split,nrm,solid,chunk,vert,quad,tri,triangulate,YR,UP,lathe:LM.lathe,grow:LM.grow,face4:LM.face4,boxAt,inside,norm:LM.norm,cross:LM.cross,sub:LM.sub,onRoad,clsAt,isSea,props,lampAt,tree,ribbon,room,inB,ccw:r=>area(r)<0?r.slice().reverse():r.slice(),lanterns:LANTERNS,flame:PADS.find(p=>p.key==='flame')});
+if(BVD)BVD.draw({tools:require('./seabreeze').make(SBCTX).tools,M,osm,X,Z,polys,line,split,nrm,YR,isSea,inB,onRoad,clsAt,paint:SBCTX.paint,props,jets:JETS,lathe:LM.lathe,hash,tint:SBCTX.tint,park:boulevard.o,inside});
 for(let i=trees.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[trees[i],trees[j]]=[trees[j],trees[i]]}trees.length=Math.min(trees.length,RG&&!land?24000:14000);
 const seaNear=(x,z)=>{for(let k=0;k<8;k++)if(isSea(x+Math.cos(k*.785)*190,z+Math.sin(k*.785)*190))return true;return false};
 let thinned=0;
@@ -517,7 +571,7 @@ if(bayil.street.length||bayil.facades.length){const T0=TINT;const SF=require('./
 const tx=P.join(OUT,'Textures');fs.mkdirSync(tx,{recursive:true});
 {const n=RG&&!land?4096:8192,o=new Uint8Array(n*n*3),col=[[158,150,136],[104,122,66],[84,104,54],[176,166,150],[70,116,128],[178,160,124],[140,134,124],[120,114,106],[96,104,92],[74,74,77]];
  const noise=new Float32Array(65*65).map((_,i)=>hash(i+99));const N=(x,y)=>{const i=x|0,j=y|0,a=x-i,b=y-j,g=(p,q)=>noise[(q%64)*65+p%64];return(g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b};
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const wx=(x+.5)/n*RW|0,wy=(y+.5)/n*RH|0,s=seaMask[wy*RW+wx],c=col[s?8:C[wy*RW+wx]],k=.86+.16*N(x/94,y/94)+.1*N(x/14,y/14)+.05*hash(y*n+x),i=((n-1-y)*n+x)*3;for(let q=0;q<3;q++)o[i+q]=clamp(c[q]*k,0,255)}
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const wx=(x+.5)/n*RW|0,wy=(y+.5)/n*RH|0,s=seaMask[wy*RW+wx],c=col[s&&!(SHALLOW&&SHALLOW[wy*RW+wx])?8:s?5:C[wy*RW+wx]],k=.86+.16*N(x/94,y/94)+.1*N(x/14,y/14)+.05*hash(y*n+x),i=((n-1-y)*n+x)*3;for(let q=0;q<3;q++)o[i+q]=clamp(c[q]*k,0,255)}
  require('./ortho').importTiles(o,n,[S0,W0,N0,E0]);
  png.write(P.join(tx,'ground.png'),n,n,o)}
 {const k=2,w=Math.floor(RW/k),h=Math.floor(RH/k),o=new Uint8Array(w*h*3),col=[[214,209,196],[176,203,140],[158,190,122],[222,214,196],[150,196,214],[232,220,178],[205,200,190],[156,148,136],[126,178,208],[240,238,232]];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((h-1-y)*k+(k>>1))*RW+x*k+(k>>1);let c=col[seaMask[i]?8:C[i]]||col[0];if(ROADM[i]===1)c=col[9];const s=(C[i]===7&&!seaMask[i]&&i>=RW&&C[i-RW]!==7)?.75:1;for(let q=0;q<3;q++)o[(y*w+x)*3+q]=c[q]*s}png.write(P.join(tx,'cityMap.png'),w,h,o);console.log('map',w,h)}

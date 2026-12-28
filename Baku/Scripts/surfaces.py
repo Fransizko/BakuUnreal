@@ -34,7 +34,8 @@ float2 t=w.xz*float2(1,-1)/3.5, t2=w.zx*float2(1,-1)/(3.5*5.3);
 float3 grass=Texture2DSample(Grass,GrassSampler,t).rgb/max(.02,Texture2DSampleLevel(Grass,GrassSampler,t,10).rgb); grass*=lerp(.75,1.25,Texture2DSample(Grass,GrassSampler,t2).g/max(.02,Texture2DSampleLevel(Grass,GrassSampler,t2,10).g)*.5);
 float3 hard=Texture2DSample(Hard,HardSampler,t).rgb/max(.02,Texture2DSampleLevel(Hard,HardSampler,t,10).rgb);
 float3 nt=lerp(UnpackNormalMap(Texture2DSample(HardN,HardNSampler,t)).xyz,UnpackNormalMap(Texture2DSample(GrassN,GrassNSampler,t)).xyz,g);
-float dry=saturate(Texture2DSample(Grass,GrassSampler,w.xz/47).g*2.1-.42)*(1-g)*smoothstep(.10,.3,map.r-map.b*.8); map=lerp(map,map*float3(.74,.74,.55),dry*.55); map*=lerp(.80,1,g); map=lerp(dot(map,float3(.3,.55,.15)).xxx,map,lerp(1,.82,g));
+float sand=smoothstep(1.55,1.95,map.r/max(.01,map.b))*(1-g)*(1-cover*.8); if(sand>.01){ float2 q=float2(w.x*.8+w.z*.6,w.z*.8-w.x*.6); float a=Texture2DSample(Grass,GrassSampler,q/1.1).g/max(.02,Texture2DSampleLevel(Grass,GrassSampler,q,10).g), b=Texture2DSample(Grass,GrassSampler,q/13).g/max(.02,Texture2DSampleLevel(Grass,GrassSampler,q,10).g); hard=lerp(hard,(.80+.10*a+.10*b).xxx,sand); nt=lerp(nt,float3(nt.xy*.12,1),sand); } // sand and bare soil have no paving stones
+float dry=(1-sand*.7)*saturate(Texture2DSample(Grass,GrassSampler,w.xz/47).g*2.1-.42)*(1-g)*smoothstep(.10,.3,map.r-map.b*.8); map=lerp(map,map*float3(.74,.74,.55),dry*.55); map*=lerp(.80,1,g); map=lerp(dot(map,float3(.3,.55,.15)).xxx,map,lerp(1,.82,g));
 Nrm=normalize(N+float3(-nt.x,-nt.y,0)*.8); return float4(saturate(map*min(2.2,lerp(hard,grass,g))),.9);'''
 ROAD = '''struct F {
  float2 H2(float2 p){float3 q=frac(p.xyx*float3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return frac((q.xx+q.yz)*q.zy);}

@@ -3,7 +3,7 @@
 const YARD=r=>r.t.highway==='living_street'?1.3:2.3; // just behind the pavement
 module.exports=function({gates:LIST=[],M,W_,records,YR,onRoad,clsAt,inB,split,nrm,chunk,vert,quad,hash,area,tint,far}){
  const pal=require('./palette'),G=new Map(),key=(x,z)=>Math.floor(x/16)+'_'+Math.floor(z/16),UP=[0,1,0];let len=0,gates=0;const used=new Set();
- records.forEach((r,i)=>{if(!r.o||r.shop||/school|health|uni|gov|hotel|landmark/.test(r.use||''))return;const A=Math.abs(area(r.o));if(A<34||A>420||(r.top??0)-r.y>9.5)return;const c=r.o.reduce((s,p)=>[s[0]+p[0]/r.o.length,s[1]+p[1]/r.o.length],[0,0]);const k=key(...c);(G.get(k)||G.set(k,[]).get(k)).push({c,i,id:Math.abs(r.id||i),R:Math.sqrt(A)/2})});
+ records.forEach((r,i)=>{if(!r.o||r.shop||r.resort||/school|health|uni|gov|hotel|landmark/.test(r.use||''))return;const A=Math.abs(area(r.o));if(A<34||A>420||(r.top??0)-r.y>9.5)return;const c=r.o.reduce((s,p)=>[s[0]+p[0]/r.o.length,s[1]+p[1]/r.o.length],[0,0]);const k=key(...c);(G.get(k)||G.set(k,[]).get(k)).push({c,i,id:Math.abs(r.id||i),R:Math.sqrt(A)/2})});
  const near=(x,z,n)=>{let b=null,bd=24;const i=Math.floor(x/16),j=Math.floor(z/16);for(let a=-2;a<3;a++)for(let e=-2;e<3;e++)for(const h of G.get((i+a)+'_'+(j+e))||[]){const dx=h.c[0]-x,dz=h.c[1]-z,f=dx*n[0]+dz*n[1],s=Math.abs(dx*n[1]-dz*n[0]);if(f<h.R*.4||s>h.R+7)continue;const d=Math.hypot(dx,dz)-h.R;if(d<bd){bd=d;b=h}}return b};
  const GATE=['#2b2320','#3a2418','#1f2a3a','#20342a','#4a3626','#2c2c30','#5a2a22','#3d4a55'],free=c=>c===0||c===1||c===5;
  // walls already made, so that two streets do not put two walls side by side

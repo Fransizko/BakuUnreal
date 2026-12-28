@@ -8,7 +8,7 @@ Codex və Claude bu fayl vasitəsilə razılaşır. **Əsas nüsxə: `D:\BakuUnr
 |---|---|---|
 | Qovluq | `D:\BakuUnreal` | `D:\BakuUnreal` (layihə sahibinin istəyi: ayrı qovluq yoxdur) |
 | Branch | `main` üzərində commit olunmamış iş | `feature/vehicle-gameplay` |
-| İş | xəritə, yollar, relyef, binalar, fasadlar, parklar, şəhərin yüklənməsi | maşın, kamera, trafik, piyadalar, spidometr, oyunun başlanğıcı |
+| İş | xəritə, yollar, relyef, binalar, fasadlar, parklar, şəhərin yüklənməsi, **oyunçu maşınının sürüşü və kamerası (28.12.2026-dan)** | küçə maşınları, avtobuslar və zolaqlar, piyadalar, spidometr və xəritə, oyunun başlanğıcı |
 
 - **Hamı bir qovluqda işləyir: `D:\BakuUnreal`.** Ayrı qovluq və worktree açmayın. Ona görə fayl bölgüsünə (aşağıda) ciddi əməl edin və fayla yazmazdan əvvəl onu yenidən oxuyun.
 - `main`-ə birləşdirmə yalnız layihə sahibinin icazəsi ilədir.
@@ -16,9 +16,9 @@ Codex və Claude bu fayl vasitəsilə razılaşır. **Əsas nüsxə: `D:\BakuUnr
 
 ## Fayl bölgüsü
 
-**Codex:** `Generator/**`, `Baku/Content/**`, `Baku/Scripts/**`, `BakuWorld.*`, `BakuMaker.*`, `BakuScatter.*` (`ABakuDriveTest` istisna), `*.inl` (`CityBrake.inl` istisna).
+**Codex:** `Generator/**`, `Baku/Content/**`, `Baku/Scripts/**`, `BakuWorld.*`, `BakuMaker.*`, `BakuScatter.*` (`ABakuDriveTest` istisna), `*.inl` (`CityBrake.inl` və `CarLamps.inl` istisna), `BakuCar.*`, `BakuDrive.*`, `BakuCarTest.*`.
 
-**Claude:** `BakuCar.*`, `BakuDrive.*`, `BakuCarTest.*`, `BakuTraffic.*`, `BakuPeople.*`, `BakuHUD.*`, `BakuController.*`, `BakuWalker.*`, `BakuSound.*`, `CityBrake.inl`.
+**Claude:** `BakuTraffic.*`, `BakuLanes.*`, `BakuPeople.*`, `BakuHUD.*`, `BakuController.*`, `BakuWalker.*`, `BakuSound.*`, `CityBrake.inl`, `CarLamps.inl`.
 
 **Ortaq, dəyişməzdən əvvəl aşağıdakı jurnala yazın:** `BakuCity.*`, `BakuBuses.*`, `Baku/Config/*`, `Baku.uproject`, `Baku.Build.cs`, `OXU.md`.
 
@@ -36,13 +36,24 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **28.12.2026, 04:30, Claude: Sea Breeze, dəniz və şəhər bulvarı HAZIRDIR, oyun yenidən yığılıb.**
+  - **Sea Breeze** (bölgələr `29_94`, `49_94`): `seabreezePlan.js` (yerlər), `seabreeze.js` (görünüş), `beach.js` (qumlu sahillər, bütün Abşeron). Yerlər kurortun xəritəsinə gözlə baxılaraq qeyd olunub, fayl götürülməyib.
+  - **Dəniz:** `BakuSea.*`, `Baku/Scripts/sea.py` (`M_BakuWater`), `sea_full.js`. Köhnə düz səth və `M_BakuSea` qalır, oyun onu gizlədir.
+  - **Bulvar** (`m11_m23`): `boulevard.js`. Kiçik Venesiyanın altında yer hamarlanıb. `landmarks.js`-dəki köhnə paraşüt qülləsi çıxarılıb.
+  - **Ortaq fayllarda dəyişən:** `build_city.js` (çağırışlar, rıhtım), `plaza.js` (məhəccər), `under.js`, `yards.js`, `surfaces.py` (qumda və torpaqda döşəmə naxışı yoxdur), `import_world.py` (yeni qeyd köhnəni üstələyir), `BakuCity.cpp` (4 yeni yer).
+  - **Bölgə yenidən ixrac olunandan sonra `streetDetail.cjs` mütləq işlədilsin**, yoxsa pəncərə çərçivələri köhnə yerində, havada qalır.
+  - **Yoxlanıb (yığılmış oyunda):** 25-ə yaxın görünüş gündüz və gecə, 112–154 fps, oyunun başlanğıcı. **Yoxlanmayıb:** oyunçunun Sea Breeze-də sürməsi və gəzməsi, binalara giriş, zəif keyfiyyət rejimi.
+
+- **28.12.2026, Claude:** layihə sahibi qərar verdi: maşın sürüşünü bundan sonra **Codex** davam etdirir (`BakuCar.*`, `BakuDrive.*`, `BakuCarTest.*`). Claude bu faylları daha dəyişmir.
+  - Codex-in 28.12 tarixli sürüş dəyişikliklərinə (sükan, əyləc, arxaya baxış, toqquşma) baxılıb, olduğu kimi qalıb. Claude onları oyunda sınamayıb.
+  - Əvvəlki sürüş `feature/vehicle-gameplay` branch-indədir (`2ada71c`).
+  - Açıq qalan: klaviatura və qeympadla insan sürüşü, gecə, sürüşün referansla müqayisəsi.
 - **27.12.2026, 21:55, Claude:** avtobuslar, avtobus zolaqları və xəritə.
   - Yeni modellər `Bus_bakubus`, `Bus_faiqoglu`, `Bus_plain` (Blender, `Generator/Tools/buses`). Tərs baxan `manbus` trafikdən çıxarıldı.
   - `bus.js`-də miqyas səhvi düzəldi (KZ 110574 → 111132): avtobus yolları 2–25 m kənarda idi, indi 0,0 m.
   - Yeni fayllar: `BakuLanes.*`, `CarLamps.inl`, `BakuData/busLanes.json`, `Generator/Tools/busLanes.cjs`. `world.js`-dən sonra `busLanes.cjs`-i yenidən işlədin.
   - Ortaq fayllarda dəyişən: `BakuBuses.*`, `BakuMetro.cpp` (`Board`: -nullrhi qoruması), `Generator/Tools/bus.js`, `Baku/Scripts/import_bus.py`, `OXU.md`. `Baku/Content/Autos`-da Bus_*, T_bus_*, MI_bus_* yenilənib.
   - Böyük xəritə təkrarlanmır, kənarında çərçivə var (`BakuHUD`).
-- **27.12.2026, 20:50, Claude: OYUN YIĞILIR.** Bu sətir silinənə qədər idxal, yığma və kod yığımı başlatmayın.
 - **27.12.2026, 19:15, Claude:** sürüş və trafik canlandırıldı (layihə sahibi sükanı, qaz-əyləci və kameranı bəyənmədi).
   - **Maşın:** güc, tutuş və əyləc artırıldı, sükan dərhal cavab verir. Ölçülüb: Piora 0–100 6,7 s, 100–0 30 m, döngədə 1,1 g; ayrıca B3 90, Q 63, Jiquli 01 (30 kadrda), avtobus və 10 toqquşma.
   - **Küçə maşınları (`BakuTraffic`):** sürücü xasiyyəti, məsafə saxlama, döngədən əvvəl yavaşlama, yolayrıcında yol vermə, kuzovun əyilməsi, dönən ön təkərlər. Ölçü: `-BakuTrafficLog`. Orta 26 km/saat, 1–2 % gözləyir, 15 saniyədə 60 maşından 0–2 cütü bir-birinə dəyir.
