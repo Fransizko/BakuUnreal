@@ -1,7 +1,8 @@
-﻿# Oyunun modellərini və teksturalarını (Baku\Content) private anbardan endirib yerinə qoyur.
+﻿# Layihənin Git-də olmayan hər şeyini gizli anbardan endirib yerinə qoyur: modellər və teksturalar (Baku\Content), generatorun məlumatı və istinad fotoları.
+# Yalnız oyunun modelləri lazımdırsa: setup.ps1 -YalnizOyun
 # Lazımdır: Fransizko/BakuContent anbarına qəbul edilmiş dəvət və GitHub CLI (winget install GitHub.cli ; gh auth login).
 # Yenidən işə salmaq olar: hazır hissələr ötürülür, yarımçıq qalan hissə təzədən endirilir.
-param([string]$Repo = 'Fransizko/BakuContent', [string]$Tag = 'content-2')
+param([string]$Repo = 'Fransizko/BakuContent', [string]$Tag = 'content-2', [switch]$YalnizOyun)
 $ErrorActionPreference = 'Stop'
 $content = Join-Path $PSScriptRoot 'Baku\Content'
 $work = Join-Path $PSScriptRoot '_content'
@@ -19,11 +20,12 @@ $ErrorActionPreference = 'Stop'
 
 New-Item -ItemType Directory -Force $content, $work | Out-Null
 $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($PSScriptRoot))).AvailableFreeSpace / 1GB
-if ($free -lt 12) { Stop-Setup ('Bu diskdə cəmi {0:N0} GB boş yer var, ən azı 12 GB lazımdır (Unreal üçün daha çox).' -f $free) }
+$need = if ($YalnizOyun) { 12 } else { 18 }
+if ($free -lt $need) { Stop-Setup ('Bu diskdə cəmi {0:N0} GB boş yer var, ən azı {1} GB lazımdır (Unreal üçün daha çox).' -f $free, $need) }
 
 function Get-Part($name) { gh release download $Tag -R $Repo -p $name -D $work --clobber; return }
-Get-Part 'SHA256SUMS.txt'; Get-Part 'files.txt'
-$sums = Get-Content (Join-Path $work 'SHA256SUMS.txt') | Where-Object { $_ }
+Get-Part 'SHA256SUMS.txt'; Get-Part 'files.txt'; if (-not $YalnizOyun) { Get-Part 'layihe.txt' }
+$sums = Get-Content (Join-Path $work 'SHA256SUMS.txt') | Where-Object { $_ -and -not ($YalnizOyun -and $_ -like '* layihe_*') }
 if (-not $sums) { Stop-Setup 'Hissələrin siyahısı endirilmədi. İnternetə baxın və skripti yenidən işə salın.' }
 
 $n = 0
@@ -37,7 +39,9 @@ foreach ($line in $sums) {
         Get-Part $name
     }
     Write-Host "[$n/$($sums.Count)] $name açılır"
-    & $tar -xf $file -C $content
+    # nisbi yol: tar.exe qovluğun adındakı ə, ğ, ı hərflərini başa düşmür
+    $to = if ($name -like 'layihe_*') { '..' } else { '..\Baku\Content' }
+    Push-Location -LiteralPath $work; & $tar -xf $name -C $to; Pop-Location
     if ($LASTEXITCODE) { Stop-Setup "$name açılmadı. Unreal-ı bağlayın və skripti yenidən işə salın." }
     New-Item -ItemType File -Force $mark | Out-Null
     Remove-Item $file
@@ -45,10 +49,13 @@ foreach ($line in $sums) {
 
 # hər fayl yerində və düzgün ölçüdə olmalıdır
 $bad = 0
-foreach ($line in [IO.File]::ReadLines((Join-Path $work 'files.txt'))) {
-    if (-not $line) { continue }
-    $size, $path = $line -split ' ', 2; $f = New-Object IO.FileInfo (Join-Path $content $path)
-    if (-not $f.Exists -or $f.Length -ne [long]$size) { $bad++; if ($bad -le 5) { Write-Host "yoxdur və ya dəyişib: $path" -ForegroundColor Yellow } }
+$lists = @(, @('files.txt', $content)); if (-not $YalnizOyun) { $lists += , @('layihe.txt', $PSScriptRoot) }
+foreach ($list in $lists) {
+    foreach ($line in [IO.File]::ReadLines((Join-Path $work $list[0]))) {
+        if (-not $line) { continue }
+        $size, $path = $line -split ' ', 2; $f = New-Object IO.FileInfo (Join-Path $list[1] $path)
+        if (-not $f.Exists -or $f.Length -ne [long]$size) { $bad++; if ($bad -le 5) { Write-Host "yoxdur və ya dəyişib: $path" -ForegroundColor Yellow } }
+    }
 }
 if ($bad) { Stop-Setup "$bad fayl yoxdur və ya dəyişib. Hamısını təzədən endirmək üçün _content qovluğunu silin və skripti yenidən işə salın." }
 Write-Host 'Hazırdır. Baku\Baku.uproject faylını Unreal Engine 5.9 ilə açın, kodu yığmaq təklifinə Yes basın.' -ForegroundColor Green

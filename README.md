@@ -16,7 +16,7 @@
 | `Baku/Config` | oyunun ayarları |
 | `Baku/Scripts` | modelləri Unreal-a köçürən skriptlər |
 | `Generator/Tools` | şəhəri quran proqramlar (Node.js) və açıq xəritə məlumatı |
-| `setup.ps1` | modelləri və teksturaları endirib yerinə qoyur |
+| `setup.ps1` | Git-də olmayan hər şeyi endirib yerinə qoyur: modellər, teksturalar, generatorun məlumatı, istinad fotoları. Yalnız oyunun modelləri üçün: `-YalnizOyun` |
 | `build.ps1`, `package.ps1` | kodu və hazır oyunu yığır |
 
 Layihə istənilən diskdə və qovluqda ola bilər, yalnız yolda boşluq olmasın. Skriptlər Unreal 5.9-u özləri tapır (`yollar.ps1`). Tapmasalar, yerini göstərin: `$env:BAKU_UE='C:\Epic Games\UE_5.9'`.
@@ -47,7 +47,7 @@ Lazımdır: Windows 10 və ya 11, layihə üçün təxminən 25 GB boş yer (Unr
 
 ## Burada nə yoxdur
 
-- **`Baku/Content`** (təxminən 8 GB model və tekstura): private `BakuContent` anbarındadır, onu `setup.ps1` endirir.
+- **`Baku/Content`** (təxminən 8 GB model və tekstura) və **`Generator/Tools/data`** (5 GB məlumat, maşın modelləri, istinad fotoları): private `BakuContent` anbarındadır, onları `setup.ps1` endirir.
 - **CGTrader-dən alınmış model:** onu yaymaq olmaz. Buna görə 7 yer boş görünür: Alov Qüllələri, Kristal Zal, Bakı Gözü, Teleqüllə, Prezident Aparatı, Four Seasons, DTX. Şəhər generatoru da bu model olmadan sona qədər işləmir.
 - Maşın və insanların ilkin modelləri, başqalarının fotoları və generatorun ağır aralıq faylları.
 
