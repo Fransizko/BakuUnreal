@@ -16,7 +16,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-static const TCHAR* Levels[] = { TEXT("Aşağı"), TEXT("Orta"), TEXT("Yüksək"), TEXT("Ən yüksək") }; static const TCHAR* Times[] = { TEXT("Gündüz"), TEXT("Axşam"), TEXT("Gecə") };
+static const TCHAR* Levels[] = { TEXT("Aşağı"), TEXT("Orta"), TEXT("Yüksək"), TEXT("Ən yüksək") }; static const TCHAR* Times[] = { TEXT("Gündüz"), TEXT("Axşam"), TEXT("Gecə") }; static const TCHAR* Skies[] = { TEXT("Günəşli"), TEXT("Yağışdan sonra") };
 void ABakuController::BeginPlay() { Super::BeginPlay(); if (!GIsEditor) ConsoleCommand(TEXT("DisableAllScreenMessages")); /* "Preparing Shaders" və başqaları xəritənin üstünə düşürdü */ if (!GConfig || !GConfig->GetInt(TEXT("Baku"), TEXT("Quality"), Quality, GGameUserSettingsIni)) { /* ilk açılış: prosessorun içindəki kartda (öz yaddaşı azdır) oyun aşağı keyfiyyətlə başlayır */ FTextureMemoryStats St; RHIGetTextureMemoryStats(St); const double Mb = St.DedicatedVideoMemory / 1048576.; if (Mb > 0) Quality = Mb < 2500 ? 0 : Mb < 4500 ? 1 : 2; } FString F; if (FParse::Value(FCommandLine::Get(), TEXT("BakuQuality="), Quality)) Apply(false); else if (!FParse::Value(FCommandLine::Get(), TEXT("BakuShots="), F)) Apply(false); else Quality = 3; if (FParse::Param(FCommandLine::Get(), TEXT("BakuMenu"))) bMenu = true; }
 void ABakuController::Apply(bool bSave)
 {
@@ -59,15 +59,15 @@ void ABakuController::SetupInputComponent()
 }
 TArray<FString> ABakuController::Rows() const
 {
-	const auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass())); TArray<FString> L = { TEXT("Davam et"), FString(TEXT("Keyfiyyət:  ‹ ")) + Levels[Quality] + TEXT(" ›"), FString(TEXT("Vaxt:  ‹ ")) + Times[S ? FMath::Clamp(S->Part, 0, 2) : 0] + TEXT(" ›"), TEXT("Oyundan çıx") }; for (const auto& P : Baku::City().Places) L.Add(TEXT("Get:  ") + P.Name); return L;
+	const auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass())); TArray<FString> L = { TEXT("Davam et"), FString(TEXT("Keyfiyyət:  ‹ ")) + Levels[Quality] + TEXT(" ›"), FString(TEXT("Vaxt:  ‹ ")) + Times[S ? FMath::Clamp(S->Part, 0, 2) : 0] + TEXT(" ›"), FString(TEXT("Hava:  ‹ ")) + Skies[S ? FMath::Clamp(S->Weather, 0, 1) : 0] + TEXT(" ›"), FString(TEXT("Sürətdə bulanıqlıq:  ‹ ")) + (S && S->bBlur ? TEXT("Var") : TEXT("Yox")) + TEXT(" ›"), TEXT("Oyundan çıx") }; for (const auto& P : Baku::City().Places) L.Add(TEXT("Get:  ") + P.Name); return L;
 }
 void ABakuController::Menu() { if (auto* H = GetHUD<ABakuHUD>(); H && H->bMap) { H->Open(false); return; } bMenu = !bMenu; Row = 0; SetPause(bMenu); }
 void ABakuController::Up() { if (bMenu) Row = (Row + Rows().Num() - 1) % Rows().Num(); }
 void ABakuController::Down() { if (bMenu) Row = (Row + 1) % Rows().Num(); }
-void ABakuController::Side(int32 D) { if (!bMenu) return; if (Row == 1) { Quality = (Quality + D + 4) % 4; Apply(true); } if (Row == 2) if (auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) S->Set((S->Part + D + 3) % 3, true); }
+void ABakuController::Side(int32 D) { if (!bMenu) return; if (Row == 1) { Quality = (Quality + D + 4) % 4; Apply(true); } if (Row == 2) if (auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) S->Set((S->Part + D + 3) % 3, true); if (Row == 3 || Row == 4) if (auto* S = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) { if (Row == 3) S->SetWeather(1 - S->Weather); else S->SetBlur(!S->bBlur); } }
 void ABakuController::Ok()
 {
-	if (!bMenu) return; if (Row == 1 || Row == 2) { Side(1); return; } if (Row == 3) { UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false); return; } const int32 I = Row - 4; const auto& L = Baku::City().Places; Menu(); if (L.IsValidIndex(I)) Travel(L[I].At);
+	if (!bMenu) return; if (Row >= 1 && Row <= 4) { Side(1); return; } if (Row == 5) { UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false); return; } const int32 I = Row - 6; const auto& L = Baku::City().Places; Menu(); if (L.IsValidIndex(I)) Travel(L[I].At);
 }
 void ABakuController::Travel(const FVector& To)
 {

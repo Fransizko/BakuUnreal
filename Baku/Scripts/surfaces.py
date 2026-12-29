@@ -113,6 +113,20 @@ float waveLight=saturate(.46*patch+.54*ripple);
 float3 harbour=lerp(float3(.015,.074,.093),float3(.055,.169,.196),waveLight);
 c=lerp(c,harbour,promenade*.89);
 return float4(c,lerp(glossRoughness,.41+.085*patch+.11*crest,promenade));'''
+# After the rain: every surface that looks up is dark and shiny, hollows hold water, white lines on the road are worn. Wet comes from the collection Hava (ABakuSky); Open is the light of the sky, so tunnels and rooms stay dry
+WET = '''struct F {
+ float2 H2(float2 p){float3 q=frac(p.xyx*float3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return frac((q.xx+q.yz)*q.zy);}
+ float No(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(H2(i).x,H2(i+float2(1,0)).x,f.x),lerp(H2(i+float2(0,1)).x,H2(i+1).x,f.x),f.y);}
+} f;
+float3 w=float3(-W.x,W.z,W.y)/100; float dist=Depth/100, up=saturate(N.z); float4 o=float4(C,R); Nw=B; Shine=.5;
+if(Worn>0&&up>.8){ float m=f.No(w.xz*7.3)*.36+f.No(w.xz*23+5)*.36+f.No(w.xz*61+9)*.28, zone=f.No(w.xz/19+2)*.6+f.No(w.xz*.8+27)*.4; float gone=smoothstep(.50,.72,m+(zone-.5)*.4)*lerp(.3,.62,smoothstep(45,8,dist)); o.rgb=lerp(o.rgb*lerp(.66,.82,f.No(w.xz*.7+41)),float3(.06,.06,.063),gone*Worn); }
+float k=Wet*smoothstep(.08,.34,Open)*(w.y<700?1:0); if(k<=.001) return o;
+float lie=smoothstep(.55,.97,up), level=smoothstep(.9972,.9995,up)*smoothstep(800,180,dist), green=saturate((o.g-max(o.r*.99,o.b))/max(o.g,.008)*7);
+float damp=f.No(w.xz/6.3+31)*.55+f.No(w.xz/1.7+11)*.45, pool=0, rim=0;
+if(level>0&&Soak>.01){ float2 q=w.xz+(float2(f.No(w.xz/2.7+61),f.No(w.xz/2.7+83))-.5)*2.6; float a=f.No(q/6.1+3)*.46+f.No(q/2.3+7)*.32+f.No(w.xz/.61+19)*.15+f.No(w.xz/.19+23)*.07+(f.No(w.xz/47+5)-.5)*.3-(1-Soak)*.10; pool=smoothstep(.645,.69,a)*level*(1-green); rim=smoothstep(.44,.67,a)*level*(1-green); }
+float wet=k*lerp(.3,lerp(.7,1,damp),lie); o.rgb*=lerp(1,lerp(.7,.44,Soak),wet); o.rgb*=lerp(1,.72,pool*k);
+float film=lerp(.42,.2,saturate(damp*1.25-.12)); film=lerp(film,.13,rim*.85); film=lerp(film,.66,green); film=lerp(film,.27,smoothstep(40,180,dist)*(1-green)*.7); o.a=min(o.a,lerp(o.a,film,wet*lie)); o.a=lerp(o.a,.045,pool*k); Shine=lerp(.5,.42,pool*k);
+Nw=normalize(lerp(B,float3(0,0,1),max(pool*.97,lerp(.42,.8,rim)*lie)*k)); return o;'''
 LAMPS = {'M_headlight': .35, 'M_taillight': .3, 'M_lampHead': 5, 'M_signPaint': 1.1, 'M_bulb': 3, 'M_taxisign': 1.2, 'M_sign': 1, 'M_names0': .5, 'M_names1': .5, 'M_names2': .5, 'M_names3': .8}   # what shines after dark
 LEAF = '''float3 c=A*Col.rgb; float gy=dot(c,float3(.35,.5,.15)); c=lerp(gy.xxx,c,.72)*lerp(float3(.80,.80,.70),float3(1.04,.94,.76),R); Through=saturate(c*float3(1.0,1.05,.45)*.5); Nrm=float3(0,0,Side); return float4(saturate(c),.82);'''
 
@@ -123,7 +137,32 @@ SKY = '''float3 w=float3(-W.x,W.z,W.y)/100; float3 n=normalize(float3(-N.x,N.z,N
 float2 uv=(w.xz+n.xz*3.2-float2(X0,Z0))*float2(1/SX,1/SZ); float4 s=Texture2DSampleLevel(Sky,SkySampler,float2(uv.x,1-uv.y),0); float h=w.y-(s.a*255-4);
 float o=h<8?lerp(s.r,s.g,saturate((h-1.5)/6.5)):lerp(s.g,s.b,saturate((h-8)/14)); o=lerp(o,1,smoothstep(24,60,h)); if(any(uv<0)||any(uv>1)) o=1; o=lerp(.42,1,o*o*(1.5-.5*o)); float low=smoothstep(2.4,4.4,-h);
 Bounce=lerp(Sun/3.14159*float3(.95,.82,.64)*(.17*SunUp*o*saturate(.62-.55*n.y)),float3(1,.86,.62)*(Sun*.011+9)*(1+.35*n.y),low); return lerp(o,.05,low);'''.replace('X0', '%.1f' % EXT['x0']).replace('Z0', '%.1f' % EXT['z0']).replace('SX', '%.1f' % (EXT['x1'] - EXT['x0'])).replace('SZ', '%.1f' % (EXT['z1'] - EXT['z0']))   # below the street lies a tunnel: lamps instead of sky
-def sky(m, mood, albedo, glow=None):
+def air():
+    """The collection with the weather: Wet 0..1, how much of the evening sky is seen, the light of the painted sky and of the town on the clouds."""
+    p = '/Game/Materials/Hava'
+    if L.does_asset_exist(p): return unreal.load_asset(p)
+    h = A.create_asset('Hava', '/Game/Materials', unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew()); ps = []
+    for k, v in (('Wet', 0.0), ('Evening', 0.0), ('Light', 4000.0), ('Town', 0.0), ('Turn', 0.0)): q = unreal.CollectionScalarParameter(); q.set_editor_property('parameter_name', k); q.set_editor_property('default_value', v); ps.append(q)
+    h.set_editor_property('scalar_parameters', ps); L.save_loaded_asset(h, False); return h
+def wetness(m, rgb, rough, bump, soak):
+    """Puts the rain between a surface and the material: colour, roughness and bump go in, the wet ones come out. Gives back the node, so that sky() can tell it where the sky is seen."""
+    E = lambda c, x, y: ME.create_material_expression(m, c, x, y); c = E(unreal.MaterialExpressionCustom, -150, -300); ins = []; names = ['C', 'R', 'B', 'W', 'N', 'Depth', 'Wet', 'Open', 'Soak', 'Worn']
+    for k in names: i = unreal.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
+    outs = []
+    for k, t in (('Nw', OT.CMOT_FLOAT3), ('Shine', OT.CMOT_FLOAT1)): o = unreal.CustomOutput(); o.set_editor_property('output_name', k); o.set_editor_property('output_type', t); outs.append(o)
+    c.set_editor_property('inputs', ins); c.set_editor_property('output_type', OT.CMOT_FLOAT4); c.set_editor_property('additional_outputs', outs); c.set_editor_property('code', WET); c.set_editor_property('description', 'Wet')
+    up = E(unreal.MaterialExpressionConstant3Vector, -500, -500); up.set_editor_property('constant', unreal.LinearColor(0, 0, 1)); h = E(unreal.MaterialExpressionCollectionParameter, -500, -400); h.set_editor_property('collection', air()); h.set_editor_property('parameter_name', 'Wet')
+    def num(n, v, y): e = E(unreal.MaterialExpressionScalarParameter, -500, y); e.set_editor_property('parameter_name', n); e.set_editor_property('default_value', v); return e, ''
+    for k, (e, pin) in (('C', (rgb, '')), ('R', (rough, '')), ('B', bump or (up, '')), ('W', (E(unreal.MaterialExpressionWorldPosition, -500, -300), '')), ('N', (E(unreal.MaterialExpressionVertexNormalWS, -500, -250), '')), ('Depth', (E(unreal.MaterialExpressionPixelDepth, -500, -200), '')), ('Wet', (h, '')), ('Soak', num('Soak', soak, -150)), ('Worn', num('Worn', 0, -100))):
+        if not ME.connect_material_expressions(e, pin, c, k): unreal.log_error('BAKU wet: input %s not connected' % k)
+    def mask(**ch):
+        x = E(unreal.MaterialExpressionComponentMask, 100, -300); [x.set_editor_property(q, q in ch) for q in 'rgba']
+        if not ME.connect_material_expressions(c, 'return', x, ''): ME.connect_material_expressions(c, '', x, '')
+        return x
+    a, b = mask(r=1, g=1, b=1), mask(a=1); ME.connect_material_property(a, '', P.MP_BASE_COLOR); ME.connect_material_property(b, '', P.MP_ROUGHNESS); ME.connect_material_property(c, 'Shine', P.MP_SPECULAR)
+    if bump: ME.connect_material_property(c, 'Nw', P.MP_NORMAL)
+    return c, a
+def sky(m, mood, albedo, glow=None, wet=None):
     """Adds the light of the sky to a surface: shade for the skylight, bounced sun as a weak glow of its own colour."""
     E = lambda c, x, y: ME.create_material_expression(m, c, x, y); c = E(unreal.MaterialExpressionCustom, -350, 900); ins = []
     for k in ('W', 'N', 'Sky', 'Sun', 'SunUp'): i = unreal.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
@@ -133,15 +172,17 @@ def sky(m, mood, albedo, glow=None):
     ME.connect_material_expressions(E(unreal.MaterialExpressionWorldPosition, -700, 800), '', c, 'W'); ME.connect_material_expressions(E(unreal.MaterialExpressionVertexNormalWS, -700, 880), '', c, 'N'); ME.connect_material_expressions(t, '', c, 'Sky')
     for k in ('Sun', 'SunUp'): p = E(unreal.MaterialExpressionCollectionParameter, -700, 1100); p.set_editor_property('collection', mood); p.set_editor_property('parameter_name', k); ME.connect_material_expressions(p, '', c, k)
     if not ME.connect_material_property(c, 'return', P.MP_AMBIENT_OCCLUSION): ME.connect_material_property(c, '', P.MP_AMBIENT_OCCLUSION)
+    if wet and not ME.connect_material_expressions(c, 'return', wet, 'Open') and not ME.connect_material_expressions(c, '', wet, 'Open'): unreal.log_error('BAKU wet: no sky')
     x = E(unreal.MaterialExpressionMultiply, -100, 900); ME.connect_material_expressions(albedo[0], albedo[1], x, 'A'); ME.connect_material_expressions(c, 'Bounce', x, 'B')
     if glow: a = E(unreal.MaterialExpressionAdd, 0, 900); ME.connect_material_expressions(glow[0], glow[1], a, 'A'); ME.connect_material_expressions(x, '', a, 'B'); x = a
     ME.connect_material_property(x, '', P.MP_EMISSIVE_COLOR)
 # (letters so far: b, c, d)
 # a new name for parents whose old file could not be replaced (raise the letter if that happens again)
 LETTER = {k: '_g' for k in ('M_BakuGround', 'M_BakuCut', 'M_BakuShop', 'M_BakuPaint', 'M_BakuGlow', 'M_BakuOutside', 'M_BakuRoomScreen', 'M_BakuRoomGlass', 'M_Baku', 'M_BakuAccent', 'M_BakuBoard', 'M_BakuFar', 'M_BakuLeaf', 'M_BakuLed', 'M_BakuRoad')}
+SOAK = {'M_BakuRoad': 1, 'M_BakuGround': .75, 'M_Baku': .7, 'M_BakuPaint': .3, 'M_BakuFar': .4}   # which surfaces get wet in the rain and how much water stays on them
 def path(name): return '/Game/Materials/' + name + LETTER.get(name, '')
 def build(tname, fresh=False):
-    """Makes the four parent materials and returns them by kind."""
+    """Makes the parent materials and returns them by kind. fresh: True makes all again, a set of names only those."""
     out = {}; mp = '/Game/Materials/Mood2'
     if L.does_asset_exist(mp): mood = unreal.load_asset(mp)
     else:
@@ -151,7 +192,7 @@ def build(tname, fresh=False):
     for name, code in (('M_Baku', BUILDING), ('M_BakuCut', BUILDING), ('M_BakuLed', LED), ('M_BakuJet', JET), ('M_BakuShop', SHOP), ('M_BakuPaint', PAINT), ('M_BakuGlow', GLOWING), ('M_BakuBoard', BOARD), ('M_BakuSea', SEA), ('M_BakuFar', FARCITY), ('M_BakuGround', GROUND), ('M_BakuRoad', ROAD), ('M_BakuLeaf', LEAF)):
         p = path(name)
         old = unreal.load_asset(p) if L.does_asset_exist(p) else None
-        if old and not fresh: out[name] = old; continue
+        if old and not (fresh is True or fresh and name in fresh): out[name] = old; continue
         if old: ME.delete_all_material_expressions(old)
         m = old or A.create_asset(os.path.basename(p), '/Game/Materials', unreal.Material, unreal.MaterialFactoryNew()); row = [0]
         def E(c, x=-1200):
@@ -197,7 +238,9 @@ def build(tname, fresh=False):
         for k, _ in extra:
             t = {'Glow': P.MP_EMISSIVE_COLOR, 'Nrm': P.MP_NORMAL, 'Through': P.MP_SUBSURFACE_COLOR, 'Mask': P.MP_OPACITY_MASK}[k]
             if not ME.connect_material_property(c, k, t): unreal.log_error('BAKU %s: output %s not connected' % (name, k))
-        if name not in ('M_BakuSea', 'M_BakuGlow', 'M_BakuJet'): sky(m, mood, (rgb, ''), (c, 'Glow') if any(k == 'Glow' for k, _ in extra) else None)
+        w = None
+        if name in SOAK: w, rgb = wetness(m, rgb, al, (c, 'Nrm') if any(k == 'Nrm' for k, _ in extra) else (bump, 'RGB') if name in ('M_Baku', 'M_BakuLed') else None, SOAK[name])
+        if name not in ('M_BakuSea', 'M_BakuGlow', 'M_BakuJet'): sky(m, mood, (rgb, ''), (c, 'Glow') if any(k == 'Glow' for k, _ in extra) else None, w)
         if name in ('M_BakuGround', 'M_BakuRoad', 'M_BakuSea'): m.set_editor_property('tangent_space_normal', False)
         if name in ('M_BakuCut', 'M_BakuLeaf'): m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED); m.set_editor_property('two_sided', True); m.set_editor_property('opacity_mask_clip_value', .4); ME.connect_material_property(base, 'A', P.MP_OPACITY_MASK)
         if name == 'M_BakuSea':   # no water where there is land: tunnels run below the sea level there
@@ -215,7 +258,7 @@ def simple(out, mood, fresh):
     """Car paint, traffic lights and the skin and clothes of people."""
     def make(name):
         p = path(name); old = unreal.load_asset(p) if L.does_asset_exist(p) else None
-        if old and not fresh: out[name] = old; return None
+        if old and not (fresh is True or fresh and name in fresh): out[name] = old; return None
         if old: ME.delete_all_material_expressions(old)
         m = old or A.create_asset(os.path.basename(p), '/Game/Materials', unreal.Material, unreal.MaterialFactoryNew()); out[name] = m; return m
     def end(m, *uses):
@@ -245,9 +288,9 @@ def simple(out, mood, fresh):
         ME.connect_material_property(num(m, 'Rough', lit if lit is not None else .5, 450), '', P.MP_ROUGHNESS); end(m)
     uv, wp, col, nt, tm = (unreal.MaterialExpressionTextureCoordinate, ''), (unreal.MaterialExpressionWorldPosition, ''), (unreal.MaterialExpressionVectorParameter, ''), (unreal.MaterialExpressionCollectionParameter, ''), (unreal.MaterialExpressionTime, '')
     flat('M_BakuAccent', 'return Color;', [('Color', col)], False, .4)
-    if 'M_BakuAccent' in out and fresh: sky_accent(out['M_BakuAccent'], mood)
+    if 'M_BakuAccent' in out and (fresh is True or fresh and 'M_BakuAccent' in fresh): sky_accent(out['M_BakuAccent'], mood)
     flat('M_BakuRoomGlass', 'return float3(5,6,6.5);', [], True, .05, unreal.BlendMode.BLEND_TRANSLUCENT)
-    if 'M_BakuRoomGlass' in out and fresh: g = out['M_BakuRoomGlass']; g.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); ME.recompile_material(g); L.save_loaded_asset(g, False)
+    if 'M_BakuRoomGlass' in out and (fresh is True or fresh and 'M_BakuRoomGlass' in fresh): g = out['M_BakuRoomGlass']; g.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT); ME.recompile_material(g); L.save_loaded_asset(g, False)
     flat('M_BakuRoomLight', 'return float3(1,.94,.84)*2600;', [], True)
     flat('M_BakuRoomScreen', 'float2 q=UV; float t=floor(T*.25); float3 h=frac(sin(dot(floor(W.xy/60),float2(1.3,7.7))+t*2.3+float3(0,2,4))*437.5); float b=.5+.5*sin(q.x*7+T)*sin(q.y*5-T*.7); return lerp(h,float3(.9,.95,1),b*.6)*26;', [('UV', uv), ('W', wp), ('T', tm)], True)
     flat('M_BakuOutside', 'float y=1-UV.y; float2 c=floor(float2(UV.x*46,0)); float s=.28+.3*frac(sin(c.x*12.9)*4375.5); float3 day=y<.16?float3(.5,.47,.42):y<s?float3(.62,.52,.38)*(.55+.45*step(.35,frac(UV.x*92))*step(.4,frac(y*22))):lerp(float3(.75,.85,.95),float3(.3,.52,.85),y); float3 dark=y<.16?.03:y<s?float3(.03,.027,.02)+step(.72,frac(sin(dot(floor(float2(UV.x*92,y*22)),float2(3.1,9.7)))*991.3))*float3(.9,.6,.25)*.5:float3(.008,.012,.03); return lerp(day*34,dark*9,Night);', [('UV', uv), ('Night', nt)], True)

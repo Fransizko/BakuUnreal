@@ -63,9 +63,15 @@ public:
 	virtual void Tick(float Delta) override;
 	/** 0 day, 1 dusk, 2 night */
 	void Set(int32 NewPart, bool bNow = false); int32 Part = 0;
+	/** 0 günəşli, 1 yağışdan sonra: buludlu səma, yaş yol. */
+	void SetWeather(int32 New, bool bSave = true); int32 Weather = 1;
+	/** Yolun yaşlığı, 0 quru, 1 yaş: sürüş üçün. */
+	static float Wet() { return WetNow; }
+	/** Sürətdə bulanıqlıq, 0 yox. */
+	void SetBlur(bool b, bool bSave = true); bool bBlur = true;
 	/** Eyes get used to the light of a room. */
 	void SetInside(bool b, bool bUnderground = false) { bInside = b; bDeep = b && bUnderground; bDirty = true; }
 private:
 	float Mix = 0; bool bDirty = true, bInside = false, bDeep = false; float NextLamps = 0, Settle = 0, Veil = 0; UPROPERTY() TObjectPtr<class ADirectionalLight> Sun; UPROPERTY() TObjectPtr<class ASkyLight> Sky; float SkyWas = 1; UPROPERTY() TObjectPtr<class APostProcessVolume> Post; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Mood; UPROPERTY() TArray<TObjectPtr<class USpotLightComponent>> Pool; TArray<FVector> Posts; FIntPoint PostsAt = FIntPoint(MAX_int32, 0);
-	void Apply();
+	void Apply(); void Rain(float D, float N); static float WetNow; UPROPERTY() TObjectPtr<class UStaticMeshComponent> Dome; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Air; UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Fog; UPROPERTY() TArray<TObjectPtr<class USceneComponent>> Clear; float FogWas[3] = {}; FLinearColor FogHue; bool bShown = false;
 };

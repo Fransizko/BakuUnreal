@@ -12,6 +12,11 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -275,7 +280,7 @@ void ABakuTraffic::Tick(float Delta)
 							for (const FThing& T : Things)
 							{
 								if (T.Car == I || T.Speed < 1.2f) continue; const FVector D = (Node - T.Pos) / 100; const double Dist = D.Size2D(); if (Dist > 60 || FMath::Abs(D.Z) > 4 || FVector::DotProduct(D, T.Nose) < Dist * .8) continue; const float When = FMath::Max(0., Dist - Trim[E->B]) / T.Speed; if (When > Mine + 2.2f) continue;
-								const double Same = FVector::DotProduct(T.Nose, Ax), FromRight = FVector::DotProduct(T.Nose, -Rt); const FMover* O = T.Car >= 0 ? &Cars[T.Car] : nullptr; if (O && (O->bIn || C.Edges[O->Edge].B != E->B)) continue;
+								const double Same = FVector::DotProduct(T.Nose, Ax), FromRight = FVector::DotProduct(T.Nose, -Rt); const FMover* O = T.Car >= 0 ? &Cars[T.Car] : nullptr; /* O bu kadrda yoldan götürülmüş ola bilər, onda Edge -1-dir */ if (O && (O->Edge < 0 || O->bIn || C.Edges[O->Edge].B != E->B)) continue;
 								if (Same < -.7) { if (M.Turn < 0 && (!O || O->Turn >= 0)) bGive = true; } else if (!bLit && FMath::Abs(Same) < .7) { const float Wide = O ? C.Edges[O->Edge].W : 99; if (Wide > E->W + 1.4f || (Wide > E->W - 1.4f && FromRight > .5)) bGive = true; } if (bGive) break;
 							}
 							if (bGive) Want = FMath::Min(Want, FMath::Sqrt(5.5f * FMath::Max(0.f, Left - .8f)));
@@ -374,12 +379,42 @@ void ABakuTraffic::Lights()
 }
 
 // ---- day and night
+float ABakuSky::WetNow = 0;
+// Buludlu havanın rəqəmləri: konsolda dəyişib dərhal baxmaq olur (Baku.Sun 9000)
+static bool GTouched = false; static int32 GPart = -1, GHava = -1;
+#define KNOB(N, V) static float K##N = V; static FAutoConsoleVariableRef C##N(TEXT("Baku.") TEXT(#N), K##N, TEXT(""), FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { GTouched = true; }));
+KNOB(Sun, 12000) KNOB(SunDusk, 3000) KNOB(Light, 5600) KNOB(LightDusk, 1600) KNOB(LightNight, 1.6f) KNOB(Town, .34f) KNOB(Fog, .0065f) KNOB(FogFar, 14000) KNOB(ExpLow, 11.7f) KNOB(ExpHigh, 13.8f) KNOB(Sat, .76f) KNOB(Contrast, 1.13f) KNOB(Gamma, .97f) KNOB(Vignette, .36f) KNOB(Bloom, .7f) KNOB(Grain, .1f) KNOB(Blur, .32f) KNOB(Wet, 1) KNOB(Soft, 5) KNOB(SkyLight, 1)
+static FAutoConsoleVariableRef CPart(TEXT("Baku.Vaxt"), GPart, TEXT("0 gunduz, 1 axsham, 2 gece")); static FAutoConsoleVariableRef CHava(TEXT("Baku.Hava"), GHava, TEXT("0 gunesli, 1 yagishdan sonra"));
 ABakuSky::ABakuSky() { PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); }
 void ABakuSky::BeginPlay()
 {
 	Super::BeginPlay(); Sun = Cast<ADirectionalLight>(UGameplayStatics::GetActorOfClass(this, ADirectionalLight::StaticClass())); Sky = Cast<ASkyLight>(UGameplayStatics::GetActorOfClass(this, ASkyLight::StaticClass())); Post = Cast<APostProcessVolume>(UGameplayStatics::GetActorOfClass(this, APostProcessVolume::StaticClass())); Mood = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Materials/Mood2.Mood2"));
 	for (int32 I = 0; I < 26; I++) { auto* S = NewObject<USpotLightComponent>(this); S->SetupAttachment(RootComponent); S->SetIntensityUnits(ELightUnits::Candelas); S->SetIntensity(0); S->SetOuterConeAngle(76); S->SetInnerConeAngle(38); S->SetAttenuationRadius(3000); S->SetLightColor(FLinearColor(1, .72f, .42f)); S->SetCastShadows(false); S->SetWorldRotation(FRotator(-90, 0, 0)); S->RegisterComponent(); Pool.Add(S); }
-	if (Sky) SkyWas = Sky->GetLightComponent()->Intensity; Apply();
+	if (Sky) SkyWas = Sky->GetLightComponent()->Intensity;
+	Air = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Materials/Hava.Hava")); for (TActorIterator<AActor> It(GetWorld()); It; ++It) { if (auto* A = It->FindComponentByClass<USkyAtmosphereComponent>()) Clear.Add(A); if (auto* C = It->FindComponentByClass<UVolumetricCloudComponent>()) Clear.Add(C); if (auto* F = It->FindComponentByClass<UExponentialHeightFogComponent>()) { Fog = F; FogWas[0] = F->FogDensity; FogWas[1] = F->StartDistance; FogWas[2] = F->FogMaxOpacity; FogHue = F->FogInscatteringLuminance; } }
+	if (auto* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_BakuDome.M_BakuDome")); Look && Air) { Dome = NewObject<UStaticMeshComponent>(this); Dome->SetupAttachment(RootComponent); Dome->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))); Dome->SetMaterial(0, Look); Dome->SetCollisionEnabled(ECollisionEnabled::NoCollision); Dome->SetGenerateOverlapEvents(false); Dome->SetCastShadow(false); Dome->bAffectDistanceFieldLighting = Dome->bAffectDynamicIndirectLighting = Dome->bVisibleInRayTracing = false; Dome->SetWorldScale3D(FVector(1.8e5)); Dome->SetVisibility(false); Dome->RegisterComponent(); }
+	if (GConfig) { GConfig->GetInt(TEXT("Baku"), TEXT("Hava"), Weather, GGameUserSettingsIni); GConfig->GetBool(TEXT("Baku"), TEXT("Bulaniqliq"), bBlur, GGameUserSettingsIni); } FParse::Value(FCommandLine::Get(), TEXT("Hava="), Weather); if (!Dome) Weather = 0; Weather = FMath::Clamp(Weather, 0, 1); SetBlur(bBlur, false); Apply();
+}
+void ABakuSky::SetWeather(int32 W, bool bSave)
+{
+	W = Dome ? FMath::Clamp(W, 0, 1) : 0; if (W != Weather && GetWorld()->GetTimeSeconds() > 3) Veil = .55f; Weather = W; bDirty = true; Settle = 1.5f; if (bSave && GConfig) { GConfig->SetInt(TEXT("Baku"), TEXT("Hava"), Weather, GGameUserSettingsIni); GConfig->Flush(false, GGameUserSettingsIni); }
+}
+void ABakuSky::SetBlur(bool b, bool bSave)
+{
+	bBlur = b; bDirty = true; if (auto* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MotionBlur.Amount"))) V->Set(b ? TEXT("-1") : TEXT("0"), ECVF_SetByConsole); if (bSave && GConfig) { GConfig->SetBool(TEXT("Baku"), TEXT("Bulaniqliq"), b, GGameUserSettingsIni); GConfig->Flush(false, GGameUserSettingsIni); }
+}
+// Yağışdan sonra: atmosfer və həcmli buludlar əvəzinə bir dəfə hesablanmış səma (Generator/Tools/sky), zəif və yumşaq günəş, duman, kino rəngləri. D axşama, N gecəyə keçid
+void ABakuSky::Rain(float D, float N)
+{
+	const bool bWet = Weather > 0 && Dome; WetNow = bWet ? KWet : 0; if (bWet != bShown) { bShown = bWet; if (Dome) Dome->SetVisibility(bWet); for (auto& C : Clear) C->SetVisibility(!bWet); if (Fog && !bWet) { Fog->SetFogCutoffDistance(0); Fog->SetFogDensity(FogWas[0]); Fog->SetStartDistance(FogWas[1]); Fog->SetFogMaxOpacity(FogWas[2]); Fog->SetFogInscatteringColor(FogHue); } }
+	const float Lamp = FMath::Lerp(FMath::Lerp(KLight, KLightDusk, D), KLightNight, FMath::Pow(N, .22f)); if (Air) if (auto* M = GetWorld()->GetParameterCollectionInstance(Air)) { M->SetScalarParameterValue(TEXT("Wet"), WetNow); M->SetScalarParameterValue(TEXT("Evening"), D); M->SetScalarParameterValue(TEXT("Light"), Lamp); M->SetScalarParameterValue(TEXT("Town"), KTown * N); }
+	auto* L = Sun ? Sun->GetLightComponent() : nullptr; if (auto* DL = Cast<UDirectionalLightComponent>(L)) DL->SetLightSourceAngle(bWet ? KSoft : .5357f);
+	if (Post) { auto& S = Post->Settings; S.bOverride_MotionBlurAmount = S.bOverride_MotionBlurMax = S.bOverride_VignetteIntensity = S.bOverride_BloomIntensity = S.bOverride_FilmGrainIntensity = S.bOverride_ColorGainHighlights = S.bOverride_ColorGainShadows = S.bOverride_ScreenSpaceReflectionIntensity = S.bOverride_ScreenSpaceReflectionQuality = S.bOverride_ScreenSpaceReflectionMaxRoughness = true; S.MotionBlurAmount = KBlur; S.MotionBlurMax = 4; S.VignetteIntensity = bWet ? KVignette : .12f; S.BloomIntensity = bWet ? KBloom : .675f; S.FilmGrainIntensity = bWet ? KGrain : 0; S.ColorGainHighlights = bWet ? FVector4(1.03, 1, .955, 1) : FVector4(1, 1, 1, 1); S.ColorGainShadows = bWet ? FVector4(.93, .985, 1.05, 1) : FVector4(1, 1, 1, 1); S.ScreenSpaceReflectionIntensity = 100; S.ScreenSpaceReflectionQuality = bWet ? 70 : 50; S.ScreenSpaceReflectionMaxRoughness = bWet ? .55f : .6f; }
+	if (!bWet) return; const FVector Noon(.7855, .3256, -.5346), Dusk(-.89, .1045, -.445), Moon(-.4, .55, .6); const bool bMoon = N > .5f; FVector To = FMath::Lerp(Noon, Dusk, D).GetSafeNormal(); if (N > 0 && !bMoon) To.Y = FMath::Lerp(To.Y, -.12, N * 2); if (bMoon) To = Moon;
+	if (L) { Sun->SetActorRotation(ToWorld(-To).Rotation()); L->SetIntensity(bDeep ? 0 : bMoon ? .8f * (N * 2 - 1) : FMath::Lerp(KSun, KSunDusk, D) * (1 - FMath::Clamp(N * 2, 0.f, 1.f))); L->SetLightColor(bMoon ? FLinearColor(.7f, .8f, 1) : FMath::Lerp(FLinearColor(1, .95f, .88f), FLinearColor(1, .66f, .38f), D)); }
+	if (Fog) { /* səma günbəzi 90 km-dədir: duman ona çatmır, yoxsa buludlar görünmür */ Fog->SetFogCutoffDistance(6.5e6); Fog->SetFogDensity(KFog); Fog->SetStartDistance(KFogFar); Fog->SetFogMaxOpacity(.96f); Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.80f, .82f, .84f), FLinearColor(.36f, .32f, .335f), D) * Lamp + FLinearColor(1, .62f, .34f) * (KTown * N * .6f)); }
+	if (Post) { auto& S = Post->Settings; if (!bInside) { S.AutoExposureMinBrightness = FMath::Lerp(FMath::Lerp(KExpLow, KExpLow - 2.6f, D), 2.2f, FMath::Clamp(N * 2.4f, 0.f, 1.f)); S.AutoExposureMaxBrightness = FMath::Lerp(FMath::Lerp(KExpHigh, KExpHigh - 2.f, D), 4.2f, N * N); } if (Sky) Sky->GetLightComponent()->SetIntensity(bDeep ? 0 : SkyWas * KSkyLight); S.ColorSaturation = FVector4(1, 1, 1, KSat); S.ColorContrast = FVector4(1, 1, 1, FMath::Lerp(KContrast, 1.f, N)); S.ColorGamma = FVector4(1, 1, 1, KGamma); }
+	if (Mood) if (auto* M = GetWorld()->GetParameterCollectionInstance(Mood)) M->SetScalarParameterValue(TEXT("SunUp"), FMath::Max(0., To.Y));
 }
 void ABakuSky::Set(int32 P, bool bNow) { /* menyudan birdən dəyişəndə səma və işıq bir neçə kadr köhnə qalır: həmin an qısa qaralma ilə örtülür */ if (bNow && !FMath::IsNearlyEqual(Mix, (float)P) && GetWorld()->GetTimeSeconds() > 3) Veil = .55f; Part = P; if (bNow) Mix = P; bDirty = true; Settle = 1.5f; }
 void ABakuSky::Apply()
@@ -388,11 +423,13 @@ void ABakuSky::Apply()
 	const FVector Day(.5547, .7415, -.3775), Dusk(-.88, .13, -.44), Moon(-.4, .55, .6); const float D = FMath::Clamp(Mix, 0.f, 1.f), N = FMath::Clamp(Mix - 1, 0.f, 1.f), Night = FMath::SmoothStep(.15f, .75f, Mix / 2); const bool bMoon = N > .5f; FVector To = FMath::Lerp(Day, Dusk, D).GetSafeNormal(); if (N > 0 && !bMoon) To.Y = FMath::Lerp(To.Y, -.12, N * 2); if (bMoon) To = Moon;
 	if (Sun) { auto* L = Sun->GetLightComponent(); Sun->SetActorRotation(ToWorld(-To).Rotation()); L->SetIntensity(bMoon ? 4.5f * (N * 2 - 1) : FMath::Lerp(90000.f, 26000.f, D) * (1 - FMath::Clamp(N * 2, 0.f, 1.f))); if (bDeep) L->SetIntensity(0); L->SetLightColor(bMoon ? FLinearColor(.62f, .74f, 1) : FLinearColor(1.f, 1.f - .20f * D, 1.f - .40f * D)); }
 	if (Post) { auto& S = Post->Settings; S.bOverride_AutoExposureMinBrightness = S.bOverride_AutoExposureMaxBrightness = true; /* günəş sönəndə alt hədd işıqdan əvvəl enir, üst hədd ondan sonra: arada nə ağarma, nə qaralma olur */ S.AutoExposureMinBrightness = FMath::Lerp(FMath::Lerp(12.f, 9.f, D), 2.4f, FMath::Clamp(N * 2.4f, 0.f, 1.f)); S.AutoExposureMaxBrightness = FMath::Lerp(FMath::Lerp(15.f, 12.5f, D), 4.2f, N * N); S.bOverride_AutoExposureSpeedUp = S.bOverride_AutoExposureSpeedDown = true; S.AutoExposureSpeedUp = Settle > 0 ? 30.f : 3.f; S.AutoExposureSpeedDown = Settle > 0 ? 30.f : 1.f; if (bInside) { S.AutoExposureMinBrightness = 5.2f; S.AutoExposureMaxBrightness = 5.9f; } if (Sky) Sky->GetLightComponent()->SetIntensity(bDeep ? 0 : SkyWas * FMath::Lerp(1.45f, 1.f, FMath::Clamp(Mix, 0.f, 1.f))); S.bOverride_ColorSaturation = S.bOverride_ColorContrast = S.bOverride_ColorGamma = true; S.ColorSaturation = FVector4(1, 1, 1, .94); S.ColorContrast = FVector4(1, 1, 1, .97); S.ColorGamma = FVector4(1, 1, 1, 1.03); }
-	ABakuTraffic::NightNow = Night; if (Mood) if (auto* M = GetWorld()->GetParameterCollectionInstance(Mood)) { M->SetScalarParameterValue(TEXT("Night"), Night); M->SetScalarParameterValue(TEXT("Sun"), Sun ? Sun->GetLightComponent()->Intensity : 0); M->SetScalarParameterValue(TEXT("SunUp"), FMath::Max(0., To.Y)); }
+	Rain(D, N);
+	ABakuTraffic::NightNow = Night; if (Mood) if (auto* M = GetWorld()->GetParameterCollectionInstance(Mood)) { M->SetScalarParameterValue(TEXT("Night"), Night); M->SetScalarParameterValue(TEXT("Sun"), Sun ? Sun->GetLightComponent()->Intensity : 0); if (!bShown) M->SetScalarParameterValue(TEXT("SunUp"), FMath::Max(0., To.Y)); }
 }
 void ABakuSky::Tick(float Delta)
 {
-	Super::Tick(Delta); if (Veil > 0) if (auto* Cm = UGameplayStatics::GetPlayerCameraManager(this, 0)) { if (Veil == .55f) Cm->StartCameraFade(1, 1, 1, FLinearColor::Black, false, true); if ((Veil -= FMath::Min(Delta, .05f)) <= 0) Cm->StartCameraFade(1, 0, .45f, FLinearColor::Black); }
+	Super::Tick(Delta); if (GPart >= 0) { Set(FMath::Clamp(GPart, 0, 2), true); GPart = -1; } if (GHava >= 0) { SetWeather(GHava, false); GHava = -1; } if (GTouched) { GTouched = false; bDirty = true; }
+	if (Veil > 0) if (auto* Cm = UGameplayStatics::GetPlayerCameraManager(this, 0)) { if (Veil == .55f) Cm->StartCameraFade(1, 1, 1, FLinearColor::Black, false, true); if ((Veil -= FMath::Min(Delta, .05f)) <= 0) Cm->StartCameraFade(1, 0, .45f, FLinearColor::Black); }
 	if (bDirty || !FMath::IsNearlyEqual(Mix, (float)Part)) { Mix = FMath::FInterpConstantTo(Mix, Part, Delta, .45f); bDirty = false; Settle = 1.5f; Apply(); } else if (Settle > 0 && (Settle -= Delta) <= 0) Apply();
 	const float Night = ABakuTraffic::Night(); const float Now = GetWorld()->GetTimeSeconds(); if (Now < NextLamps) return; NextLamps = Now + .25f; if (Night < .05f) { for (auto& L : Pool) L->SetIntensity(0); return; }
 	const auto* C = UGameplayStatics::GetPlayerCameraManager(this, 0); if (!C) return; const FVector E = C->GetCameraLocation() + C->GetCameraRotation().Vector() * 1500; if (const FIntPoint K = BlockOf(E); K != PostsAt) { PostsAt = K; Posts.Reset(); for (int32 X = -1; X <= 1; X++) for (int32 Y = -1; Y <= 1; Y++) if (const auto* B = City().Block(K + FIntPoint(X, Y))) Posts.Append(B->Posts); } TArray<TPair<double, int32>> L; for (int32 I = 0; I < Posts.Num(); I++) { const double D = FVector::DistSquared(Posts[I], E); if (D < 6.4e7) L.Add({ D, I }); } L.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; }); for (int32 I = 0; I < Pool.Num(); I++) { if (I < L.Num()) { Pool[I]->SetWorldLocation(Posts[L[I].Value]); Pool[I]->SetIntensity(4200 * Night); } else Pool[I]->SetIntensity(0); }

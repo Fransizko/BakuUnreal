@@ -36,6 +36,12 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **30.12.2026, Claude:** hava və ümumi görünüş (layihə sahibi videodakı görünüşü istədi).
+  - **Yeni:** "Yağışdan sonra" havası, oyun onunla başlayır. Buludlu səma (gündüz, axşam, gecə), bütün şəhərdə yaş yol və gölməçələr, köhnəlmiş yol xətləri, kino rəngləri, sürətdə yüngül bulanıqlıq. Esc menyusunda "Hava" və "Sürətdə bulanıqlıq" sətirləri.
+  - **Fayllar:** `BakuTraffic.*` (yalnız `ABakuSky`: `Rain`, `SetWeather`, `SetBlur`, `Wet`), `BakuController.cpp` (menyu), `surfaces.py` (`WET`, `wetness`, `air`), `rain.py` və `check_rain.py` (yeni), `Generator/Tools/sky` (səmanı hesablayan səhifə).
+  - **Məzmunda dəyişən:** `M_Baku_g`, `M_BakuRoad_g`, `M_BakuGround_g`, `M_BakuPaint_g`, `M_BakuFar_g`, `MI_marking`, `MI_kerb`, `MI_roof`; yeni `M_BakuDome`, `Hava`, `T_skyRain`, `T_skyRainDusk`. Maşın və insan materialları dəyişməyib.
+  - **Çöküş düzəldildi** (`ABakuTraffic::Tick`): yol verərkən baxılan qonşu maşın həmin kadrda yoldan götürülübsə, `Edge` −1 olurdu və oyun bağlanırdı (29.12-də 20 dəqiqəlik oyunda, 30.12-də testdə).
+  - **Codex üçün:** yolun yaşlığı `ABakuSky::Wet()` ilə oxunur (0 quru, 1 yaş), tutuşu ona görə azaltmaq olar.
 - **29.12.2026, Claude: Alinin test hesabatı üzrə düzəlişlər.**
   - **Codex-ə verilib (layihə sahibinin qərarı):** maşınlarla bağlı bütün problemlər və piyadalar. Bu iş bitənə qədər `BakuTraffic.*` (`ABakuSky` istisna), `BakuPeople.*` və `BakuWalker.*` Codex-dədir.
   - **Uzaq parçalar** (`BakuWorld.cpp`, `Work`): yaxından uzağa ardıcıl görünür, altı boş bina göydə qalmır.
