@@ -66,6 +66,6 @@ public:
 	/** Eyes get used to the light of a room. */
 	void SetInside(bool b, bool bUnderground = false) { bInside = b; bDeep = b && bUnderground; bDirty = true; }
 private:
-	float Mix = 0; bool bDirty = true, bInside = false, bDeep = false; float NextLamps = 0; UPROPERTY() TObjectPtr<class ADirectionalLight> Sun; UPROPERTY() TObjectPtr<class ASkyLight> Sky; float SkyWas = 1; UPROPERTY() TObjectPtr<class APostProcessVolume> Post; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Mood; UPROPERTY() TArray<TObjectPtr<class USpotLightComponent>> Pool; TArray<FVector> Posts; FIntPoint PostsAt = FIntPoint(MAX_int32, 0);
+	float Mix = 0; bool bDirty = true, bInside = false, bDeep = false; float NextLamps = 0, Settle = 0, Veil = 0; UPROPERTY() TObjectPtr<class ADirectionalLight> Sun; UPROPERTY() TObjectPtr<class ASkyLight> Sky; float SkyWas = 1; UPROPERTY() TObjectPtr<class APostProcessVolume> Post; UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Mood; UPROPERTY() TArray<TObjectPtr<class USpotLightComponent>> Pool; TArray<FVector> Posts; FIntPoint PostsAt = FIntPoint(MAX_int32, 0);
 	void Apply();
 };

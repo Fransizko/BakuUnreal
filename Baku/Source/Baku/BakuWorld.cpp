@@ -85,8 +85,10 @@ void ABakuWorld::Work(double Seconds)
 {
 	const double End = FPlatformTime::Seconds() + Seconds; const FVector At = Focus(); auto Done = [](const TSharedPtr<FStreamableHandle>& H) { return !H || H->HasLoadCompleted(); };
 	TArray<TPair<double, int32>> L; for (auto& P : States) if ((P.Value.Near > 0 && P.Value.Near < 4 && Done(P.Value.NearHandle)) || (P.Value.Far == 1 && Done(P.Value.FarHandle))) L.Add({ Away(P.Key, At), P.Key }); L.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });
+	// uzaq parçalar yaxından uzağa görünür: qabaqdakı təpə hazır olmamış arxadakı qüllə göydə asılı qalmasın
+	double Edge = 1e18; for (auto& P : States) if (P.Value.Far == 1 && !Done(P.Value.FarHandle)) Edge = FMath::Min(Edge, Away(P.Key, At)); Edge += BlockSize;
 	// first something to stand on everywhere near, then the rest
-	for (auto& Q : L) { FState& S = States[Q.Value]; if (S.Near > 0 && S.Near < 3 && Done(S.NearHandle)) while (S.Near < 3) { NearStep(Q.Value, S); if (FPlatformTime::Seconds() > End) return; } if (S.Far == 1 && Done(S.FarHandle)) { PutFar(Q.Value, S); if (FPlatformTime::Seconds() > End) return; } }
+	for (auto& Q : L) { FState& S = States[Q.Value]; if (S.Near > 0 && S.Near < 3 && Done(S.NearHandle)) while (S.Near < 3) { NearStep(Q.Value, S); if (FPlatformTime::Seconds() > End) return; } if (S.Far == 1 && Q.Key <= Edge && Done(S.FarHandle)) { PutFar(Q.Value, S); if (FPlatformTime::Seconds() > End) return; } }
 	for (auto& Q : L) { FState& S = States[Q.Value]; if (S.Near == 3) while (!NearStep(Q.Value, S)) if (FPlatformTime::Seconds() > End) return; }
 }
 void ABakuWorld::Rush(const FVector& At)

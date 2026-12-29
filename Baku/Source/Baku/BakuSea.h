@@ -15,4 +15,6 @@ public:
 private:
 	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Water;
 	UPROPERTY() TObjectPtr<class UStaticMesh> Net;
+	/** Kart suyun şeyderini hazırlayana qədər köhnə düz dəniz qalır, yoxsa qarşı sahil göydə asılı görünür. */
+	bool bFlat = true; float Shown = 0; void HideFlat();
 };

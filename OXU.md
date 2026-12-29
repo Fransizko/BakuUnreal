@@ -54,6 +54,7 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 ## Yoxlama və düzəliş alətləri
 
 - **Yol və bina səhvləri (oyunu açmadan):** `BAKU_AUDIT=D:/BakuUnreal/Logs/audit BAKU_AUDIT_ONLY=1 BAKU_REGION=<bölgə> node Generator/Tools/build_city.js`: yola girən binalar, yoldakı dirək və qutular, bir-birinin içindəki evlər (`audit.js`).
+- **Tək əşyanı köçürmək** (dayanacaq, skamya, dirək): `powershell -File try.ps1 -s import_prop.py -more "shelter"`. Model `Export/Prop_<ad>.gltf` faylından gəlir, materiallar olduğu kimi qalır.
 - **Yolun üstündə qalan şeylər:** `node Generator/Tools/road_check.js <Export> <bölgə> <qovluq>`. Estakada və keçidlər siyahıya yanlış düşə bilər, əvvəl şəklə baxın.
 - **Avtomatik düzəliş (`mend.js`):** dirəkləri və qutuları yolun kənarına çəkir, binanın içindən keçən yola tağ açır. `build_city.js` özü çağırır.
 - **Mallar:** `malls.js` (Dəniz Mall, Port Baku, Crescent Mall). Tez baxış: `node malls_try.js out.obj`, sonra Blender ilə `malls_look.py`.

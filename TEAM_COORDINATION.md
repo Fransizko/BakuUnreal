@@ -36,6 +36,16 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **29.12.2026, Claude: Alinin test hesabatı üzrə düzəlişlər.**
+  - **Codex-ə verilib (layihə sahibinin qərarı):** maşınlarla bağlı bütün problemlər və piyadalar. Bu iş bitənə qədər `BakuTraffic.*` (`ABakuSky` istisna), `BakuPeople.*` və `BakuWalker.*` Codex-dədir.
+  - **Uzaq parçalar** (`BakuWorld.cpp`, `Work`): yaxından uzağa ardıcıl görünür, altı boş bina göydə qalmır.
+  - **Dəniz** (`BakuSea.*`): köhnə düz səth yeni su çəkilənə qədər qalır.
+  - **Gecə-gündüz** (`BakuTraffic.cpp`, yalnız `ABakuSky`): işığa uyğunlaşma sürəti və hədləri, menyudan keçəndə qısa qaralma.
+  - **Xəritə** (`BakuHUD.*`, `Reserve`, `Claim`): bütün yazılar bir siyahıdan yer alır.
+  - **`BakuController.cpp`:** Unreal-ın öz yazıları söndürülür, ilk açılışda keyfiyyət kartın yaddaşına görə seçilir.
+  - **Küçə pilləkənləri** (`stairs.js`, `build_city.js`): OSM `highway=steps` əsl pillələrlə çəkilir. 8 bölgə yenidən yığılıb (m11_m23, 9_7, m11_7, m31_27, 29_m23, m11_27, m31_7, 9_m23), qalanlarında növbəti tam yığmada olacaq.
+  - **Dayanacaq** (`props.js`): "TAXI" lövhəsi çıxarılıb. Tək əşyanı köçürmək üçün `import_prop.py`.
+
 - **28.12.2026, 08:40, Claude: yollar, binalar, maşınlar, trafik, HUD, xəritə və üç mall HAZIRDIR.**
   - **Bütün 86 bölgə yenidən yığılıb və `Baku/Content/World`-ə köçürülüb.**
   - **Generator:** `mend.js` (dirəklər yoldan çəkilir, binanın içindən keçən yola keçid açılır), `malls.js` (Dəniz Mall, Port Baku, Crescent Mall; `landmarks.js`-dəki köhnələri çıxarılıb), ayırıcıların bordürü və torpağa batan evlər `build_city.js`-də. Yoxlama: `audit.js`, `road_check.js`.

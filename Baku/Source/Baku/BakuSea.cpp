@@ -33,12 +33,14 @@ void ABakuSea::BeginPlay()
 	Net = NewObject<UStaticMesh>(this, TEXT("SeaNet")); Net->GetStaticMaterials().Add(FStaticMaterial(Look, FName(TEXT("Water")))); Net->NeverStream = true;
 	UStaticMesh::FBuildMeshDescriptionsParams P; P.bBuildSimpleCollision = false; P.bFastBuild = true; P.bCommitMeshDescription = false; Net->BuildFromMeshDescriptions({ &D }, P);
 	Water->SetStaticMesh(Net); Water->SetMaterial(0, Look);
-	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->GetActorScale3D().X > 1000) It->SetActorHiddenInGame(true);
 	UE_LOG(LogTemp, Display, TEXT("BAKU sea: %d rings, %d triangles"), R.Num(), D.Triangles().Num());
 }
+
+void ABakuSea::HideFlat() { bFlat = false; for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->GetActorScale3D().X > 1000) It->SetActorHiddenInGame(true); UE_LOG(LogTemp, Display, TEXT("BAKU sea: water drawn after %.1f s"), GetWorld()->GetRealTimeSeconds()); }
 
 void ABakuSea::Tick(float Delta)
 {
 	Super::Tick(Delta);
+	if (bFlat) { Shown = Water->SceneProxy && Water->WasRecentlyRendered(.2f) ? Shown + Delta : 0; if (Shown > .15f) HideFlat(); }
 	if (auto* PC = GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) { const FVector C = PC->PlayerCameraManager->GetCameraLocation(); SetActorLocation(FVector(C.X, C.Y, 0)); }
 }
