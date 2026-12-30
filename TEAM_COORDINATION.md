@@ -36,6 +36,14 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **30.12.2026, Claude:** Port Baku, onun ikinci binası, Crescent Mall və ətrafı fotolara görə yenidən quruldu, qrafika qaldırıldı (layihə sahibinin tapşırığı).
+  - **Yeni fayllar:** `mallkit.js`, `portbaku.js`, `portbaku2.js`, `crescent.js`, `malltextures.js`, `mall_letters.ps1`. Köhnə Crescent oteli `landmarks.js`-dən çıxarılıb.
+  - **Ortaq fayllarda:** `build_city.js`, `CityLoader.cs`, `export_gltf.js` (16 yeni material), `surfaces.py` (şüşədə şəhərin əksi, yaxından daş dənəsi, gecə pəncərələrindəki dənəvər ləkənin düzəlişi: bütün şəhərə aiddir), `import_city.py` (`City` parametri).
+  - **Oyun:** `BakuController.*`: "Ultra" keyfiyyəti və 60 kadrı saxlayan avtomatik ekran dəqiqliyi. Sürüş, piyada və maşın kodlarına toxunulmayıb.
+  - **Yoxlanıb:** yığılmış oyunda gündüz və gecə şəkilləri (fotolarla eyni nöqtələrdən), Ultra-da 1920×1080-də 69–97 kadr (RTX 3060 Laptop, şəhərin 7 yerində), Neftçilər prospektində 28 saniyəlik sürüş, 27 metro zalı, çökmə yoxdur. **Yoxlanmayıb:** əllə uzun oyun, başqa video kartlar, qüllələrin yaxınlığında piyada gediş.
+  - **Diqqət:** `region.sh`-dən sonra ağac və əşyaların yeri dəyişibsə, `world.js` də işlədilməlidir (`after.sh` onu çağırır), yoxsa oyun köhnə siyahını göstərir.
+
+
 - **30.12.2026, səhər, Claude: maşınların təkərləri və salonları, yeni metro qatarı, 27 stansiyanın içi** (layihə sahibinin istəyi).
   - **Təkərlər:** 78 maşının hamısında təkər yenidən qurulub (protektor, iç tərəf, əyləc diski), iç tərəfdən şəffaf deyil. Kod: `wheel_make.js`, `autos_build.js`.
   - **Salonlar:** itən üzlər qaytarılıb, qırıq şüşə teksturası atılıb, hər salonun döşəməsi və ön arakəsməsi var. Bütün maşınlar: `bash autos_all.sh`, yoxlama: `node autos_check.js`.

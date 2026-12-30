@@ -22,7 +22,7 @@ const slab=(r,m,y0,y1)=>solid({o:r,h:[]},m,y0,y1,true);
 const done=[];const mark=(id,fn)=>{const r=byId(id);if(!r){console.log('landmark missing',id);return}fill([r],7);records.push({o:r,use:'landmark',shop:false,y:Math.max(...r.map(p=>YR(...p)))});if(!BOUGHT.ids.has(id))fn(r,box(r),base(r));done.push(id)};
 
 // Dəniz Mall, Port Baku, Crescent Mall: malls.js
-const MALLS=require('./malls').make({M,chunk,vert,quad,tri,area,YR,triangulate,surface,lathe,hash:n=>{n=Math.imul(n^(n>>>15),0x2c1b3c6d);n=Math.imul(n^(n>>>12),0x297a2d39);return((n^(n>>>15))>>>0)/4294967296},inside,tint:k.tint,props:k.extraProps||[],propId:k.propId||(()=>-1)});
+const MALLS=require('./malls').make({M,chunk,vert,quad,tri,area,YR,triangulate,surface,lathe,hash:n=>{n=Math.imul(n^(n>>>15),0x2c1b3c6d);n=Math.imul(n^(n>>>12),0x297a2d39);return((n^(n>>>15))>>>0)/4294967296},inside,tint:k.tint,props:k.extraProps||[],propId:k.propId||(()=>-1),onRoad:k.onRoad});
 for(const id of MALLS.ids)mark(id,(r,c,y)=>MALLS.draw(id,area(r)<0?r.slice().reverse():r,y));
 
 // Su İdmanı Sarayı: oval podium, glass drum, silver shell roof with a dark skylight band
@@ -87,9 +87,7 @@ mark(152192493,()=>{});
 // 28 Mall: beige stone, tall glazed bays, corner tower, copper-framed entrance
 // The stone shopping centre is built with the other surveyed outlines below.
 
-// Crescent Hotel: standing ring, open at the bottom
-mark(901738189,(r,{cx,cz},y)=>{const f=frame(r),um=(f.u0+f.u1)/2,vm=(f.v0+f.v1)/2,H=166;solid({o:r,h:[]},M.white,y-7,y+7);const T=Math.min(17,(f.v1-f.v0)*.24),R=H/2+4,cy=y+H-R,n=56,out=[],inn=[];for(let i=0;i<=n;i++){const a=-Math.PI*.5+.52+(2*Math.PI-1.04)*i/n;out.push([Math.cos(a)*R,Math.sin(a)*R]);inn.push([Math.cos(a)*R*.56,Math.sin(a)*R*.56-13])}
- const p=(q,s)=>{const w=f.at(um+q[0],vm+s*T);return[w[0],Math.max(y,cy+q[1]),w[1]]};for(let i=0;i<n;i++){for(const s of[-1,1]){const fr=f.at(um,vm);const from=[fr[0],cy,fr[1]];face4(M.flame,p(out[i],s),p(out[i+1],s),p(inn[i+1],s),p(inn[i],s),null,true,8)}face4(M.metal,p(out[i],-1),p(out[i+1],-1),p(out[i+1],1),p(out[i],1),null,true);face4(M.metal,p(inn[i],-1),p(inn[i+1],-1),p(inn[i+1],1),p(inn[i],1),null,true)}});
+// Crescent Hotel and the towers beside it: crescent.js
 
 // Xalça Muzeyi: a rolled carpet on a glazed base
 mark(253082269,(r,{cx,cz},y)=>{solid({o:r,h:[]},M.concrete,y-1.5,y+.8);wall(M.shop,r,y+.8,y+Math.max(5,4.5),1);const f=frame(r),v=(f.v1-f.v0),u0=f.u0+4,u1=f.u1-4;let vm=f.v0+v*.3;const c=f.at((u0+u1)/2,vm);if(!inside(r,c[0],c[1]))vm=f.v1-v*.3;const g=[];for(let j=0;j<=40;j++){const s=j/40,a=-Math.PI/2+s*Math.PI*2.75,q=1-.5*Math.max(0,(s-.62)/.38);g.push([u0,u1].map(u=>{const p=f.at(u,vm+Math.cos(a)*13.5*q);return[p[0],y+4+11.5+Math.sin(a)*11.5*q,p[1]]}))}

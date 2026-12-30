@@ -23,6 +23,6 @@ public:
 	/** Test bayraqlarından biri ilə açılıb: oyun adi qaydada başlamır, yer yadda saxlanmır. */
 	static bool Testing();
 private:
-	int32 PoolBase = 800, PoolNow = 800; float ScreenBase = 80, ScreenNow = 80, NextLook = 0, Calm = 0, NextKeep = 15; int32 Tight = 0; void Fit();
+	int32 PoolBase = 800, PoolNow = 800; float ScreenBase = 80, ScreenNow = 80, NextLook = 0, Calm = 0, NextKeep = 15; int32 Tight = 0; float SlowFor = 0, FastFor = 0; static int32 Best(double Mb); void Fit();
 	int32 Quality = 2; void Menu(); void Up(); void Down(); void Ok(); void Side(int32 D); void Left() { Side(-1); } void Right() { Side(1); } void Apply(bool bSave);
 };

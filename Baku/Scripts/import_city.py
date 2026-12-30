@@ -80,7 +80,7 @@ for n in sorted(used):
     if d.get('base'): ME.set_material_instance_texture_parameter_value(i, 'Base', unreal.load_asset('/Game/Textures/' + tname(d['base'])))
     if d.get('bump'): ME.set_material_instance_texture_parameter_value(i, 'Bump', unreal.load_asset('/Game/Textures/' + tname(d['bump'])))
     b = [min(1.6, max(0, c)) ** 2.2 for c in d['brightness']]; ME.set_material_instance_vector_parameter_value(i, 'Color', unreal.LinearColor(b[0], b[1], b[2], 1))
-    for k, val in (('ScaleU', d['scale'][0]), ('ScaleV', d['scale'][1]), ('Smooth', d['smooth']), ('Metal', d['metal']), ('SmoothFromPicture', 1 if d['alphaSmooth'] and not d['cut'] and d.get('base') else 0), ('UseTint', 1 if d['cells'] else 0)): ME.set_material_instance_scalar_parameter_value(i, k, float(val))
+    for k, val in (('ScaleU', d['scale'][0]), ('ScaleV', d['scale'][1]), ('Smooth', d['smooth']), ('Metal', d['metal']), ('SmoothFromPicture', 1 if d['alphaSmooth'] and not d['cut'] and d.get('base') else 0), ('UseTint', 1 if d['cells'] else 0), ('City', d.get('city', 0))): ME.set_material_instance_scalar_parameter_value(i, k, float(val))
     if d['cells'] and kind == 'M_Baku': ME.set_material_instance_vector_parameter_value(i, 'Cells', unreal.LinearColor(*d['cells']))
     if d.get('flood') and kind in ('M_Baku', 'M_BakuLed'): ME.set_material_instance_scalar_parameter_value(i, 'Flood', float(d['flood']))
     if n in surfaces.LAMPS: ME.set_material_instance_scalar_parameter_value(i, 'Lamp', surfaces.LAMPS[n])

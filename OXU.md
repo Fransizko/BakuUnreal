@@ -57,7 +57,8 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 - **Tək əşyanı köçürmək** (dayanacaq, skamya, dirək): `powershell -File try.ps1 -s import_prop.py -more "shelter"`. Model `Export/Prop_<ad>.gltf` faylından gəlir, materiallar olduğu kimi qalır.
 - **Yolun üstündə qalan şeylər:** `node Generator/Tools/road_check.js <Export> <bölgə> <qovluq>`. Estakada və keçidlər siyahıya yanlış düşə bilər, əvvəl şəklə baxın.
 - **Avtomatik düzəliş (`mend.js`):** dirəkləri və qutuları yolun kənarına çəkir, binanın içindən keçən yola tağ açır. `build_city.js` özü çağırır.
-- **Mallar:** `malls.js` (Dəniz Mall, Port Baku, Crescent Mall). Tez baxış: `node malls_try.js out.obj`, sonra Blender ilə `malls_look.py`.
+- **Mallar:** `malls.js` (Dəniz Mall), `portbaku.js` (Port Baku mall və üç qüllə), `portbaku2.js` (ikinci bina, Tower 1 və 2, arxadakı daş bina), `crescent.js` (Crescent Mall, iki qüllə, otel). Ümumi alətlər: `mallkit.js` (divar, pəncərə, balkon, əyri fasad, hərf, şüşə qüllə), teksturalar: `node malltextures.js`, hərflərin konturu: `mall_letters.ps1`. Tez baxış (təxminən 5 saniyə): `node malls_try.js out.obj <OSM nömrələri>`, sonra Blender ilə `malls_look.py -- out.obj ad x,h,z,hx,hh,hz,linza` (axşam: `NIGHT=1`).
+- **Yeni üzlük materialı əlavə etmək:** adı `build_city.js` (`M`), `CityLoader.cs` (`MaterialNames`) və `export_gltf.js` (`OWN`) siyahılarına yazın. `far` uzaqdan görünən hazır şəkildir, `city` şüşədə ətraf binaların əksinin gücüdür (`surfaces.py`, `City`).
 - **HUD və xəritə:** `BakuHUD.cpp`. Şəkilləri `ui_art.ps1`, xəritənin fonunu `map_ui.js`, binaların konturlarını `prints.js` (`BakuData/prints.bin`) hazırlayır, layihəyə `try.ps1 -s import_ui.py` gətirir. Bina dəyişəndə `prints.js`-i, `sky_full.js`-dən sonra `map_ui.js`-i yenidən işlədin.
 - **`streetDetail.cjs`, `centerEdges.cjs`, `busLanes.cjs` layihənin əsas qovluğundan işlədilməlidir**, `Generator/Tools` içindən yox: orada faylı tapmır.
 - **Bütün maşınların şəkli:** `shots.ps1 -list masin2 -extra "-BakuParade -QuickShots"`.
@@ -96,7 +97,8 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 
 ### Sürət və video yaddaş
 
-- Oyunun standart keyfiyyəti "Yüksək"dir (ekran 80 %). Yaddaşı 7,5 GB-dan az olan kartda "Ən yüksək" də 80 % ekranla və yüngül kölgə ilə çəkilir.
+- Keyfiyyət səviyyələri: Aşağı, Orta, Yüksək, Ən yüksək, **Ultra**. Video yaddaşı 5,5 GB-dan çox olan kartda standart Ultra-dır: ekran 100 %, incə kölgə, SSGI (işıqlı vitrinlərin işığı yerə düşür), dəqiq əkslər, uzaqdan görünən ağaclar. Kart 60 kadrı saxlaya bilməyəndə ekran dəqiqliyi özü 70 %-ə qədər enir, yer açılanda qayıdır (`ABakuController::Fit`). RTX 3060 Laptop-da 1920×1080: Port Baku qarşısında gündüz 76, gecə 75–82 kadr. Sınaq üçün: `-BakuQuality=4`.
+- Zəif kartda standart "Yüksək"dir (ekran 80 %). Yaddaşı 7,5 GB-dan az olan kartda "Ən yüksək" də 80 % ekranla və yüngül kölgə ilə çəkilir.
 - Kart dolanda Windows resursları yavaş yaddaşa köçürür və kadr 100-dən 20-yə düşüb qalır. Buna görə oyun hər yarım saniyədə boş yerə baxır (`BakuVideo.cpp`, `ABakuController::Fit`): yer azalanda əvvəl teksturaları (300 MB-a qədər), sonra ekranı (60 %-ə qədər) kiçildir, yer açılanda qaytarır. `speed.txt` bu rəqəmləri yazır.
 - Uzaq yerə keçəndə əvvəlki məhəllə kartdan əvvəl çıxarılır, sonra yenisi yüklənir (`BakuWorld.cpp`, `Rush`). Xırda detallar (karniz, məhəccər, lövhə) yalnız 340 m-dən yaxında yüklənir.
 - Yığılmış oyunu ölçmək: `game.ps1 -list h7 -extra "-BakuQuality=3"` (gündüz, altı uzaq keçid), `h8` və `-BakuPart=2` (gecə).
