@@ -36,6 +36,16 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **30.12.2026, səhər, Claude: maşınların təkərləri və salonları, yeni metro qatarı, 27 stansiyanın içi** (layihə sahibinin istəyi).
+  - **Təkərlər:** 78 maşının hamısında təkər yenidən qurulub (protektor, iç tərəf, əyləc diski), iç tərəfdən şəffaf deyil. Kod: `wheel_make.js`, `autos_build.js`.
+  - **Salonlar:** itən üzlər qaytarılıb, qırıq şüşə teksturası atılıb, hər salonun döşəməsi və ön arakəsməsi var. Bütün maşınlar: `bash autos_all.sh`, yoxlama: `node autos_check.js`.
+  - **Qatar:** 81-765.B, `qatar.js`. Dayananda perron tərəfin qapıları açılır, axırdakı başın fənərləri qırmızıdır, üstündə getdiyi stansiya yazılır.
+  - **Stansiyalar:** `metro_stations.js`, hər zal fotolara baxılıb qurulub. Ölçülər təxminidir, divar şəkilləri sadə rəng ləkələridir.
+  - **Material üçün vacib:** bu Unreal versiyasında səthin `Ambient Occlusion` qiyməti 0 olanda onun öz işığı (Emissive) da itir. Metro materiallarında buna görə 1 verilir (`import_autos.py`-nin əvvəli).
+  - **Dəyişən ortaq materiallar:** `M_AutoSolid`, `M_BakuPerson`, `M_BakuHair` (yalnız metroda fərqlidir).
+  - **Yoxlanıb (yığılmış oyunda):** 27 zalın hamısı, iki səfər (Nizami → Cəfər Cabbarlı, Nəsimi → Memar Əcəmi), 14 maşının arxa təkəri, 14 maşının salonu, 25 saniyə küçədə sürüş, çökmə yoxdur. 78 maşının hamısı oyundan kənar proqramla da yoxlanıb. **Yoxlanmayıb:** əllə uzun oyun, bütün stansiyalar arasında səfər, zəif kompüter.
+  - **Açıq qalan:** bəzi salonların sükanında marka nişanı görünür (Cruze, Megane, E 213, Corolla).
+
 - **30.12.2026, Claude:** hava və ümumi görünüş (layihə sahibi videodakı görünüşü istədi).
   - **Yeni:** "Yağışdan sonra" havası, oyun onunla başlayır. Buludlu səma (gündüz, axşam, gecə), bütün şəhərdə yaş yol və gölməçələr, köhnəlmiş yol xətləri, kino rəngləri, sürətdə yüngül bulanıqlıq. Esc menyusunda "Hava" və "Sürətdə bulanıqlıq" sətirləri.
   - **Fayllar:** `BakuTraffic.*` (yalnız `ABakuSky`: `Rain`, `SetWeather`, `SetBlur`, `Wet`), `BakuController.cpp` (menyu), `surfaces.py` (`WET`, `wetness`, `air`), `rain.py` və `check_rain.py` (yeni), `Generator/Tools/sky` (səmanı hesablayan səhifə).

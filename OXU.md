@@ -11,7 +11,7 @@ Oynamaq: `Oyna.bat` (hazır oyunu açır: `Oyun\Windows\Baku.exe`).
 - 15 növ otaq (`rooms.js`): mağazalar, mənzil, həyət evi, məktəb, klinika, ofis, məscid. Hər binanın qapısı: `doors.js`. 92 maşın (`autos.js`, mənbələr: `MASINLAR_MENBE.md`), 14 insan, işıqforlar, gecə işıqları.
 - Mərkəzin fasadları: `fronts.js`. Fotoya baxılıb yazılmış evlər bir sətirlə `data/facades/specs.json` faylındadır (OSM nömrəsi ilə), fotosu olmayanlar oradakı küçələrin adi tiplərindəndir. Foto siyahısı: `facade_photos.js`, `facade_match.js` (küçə və nömrə ilə tapır), `facade_refs.js`. Tez baxış: `fronts_try.js` + `fronts_look.py`.
 - Mərkəzdən kənar bloklar: `towers.js`, həyət hasarları və darvazalar: `yards.js`, Dəniz Vağzalı və Ağ Şəhər ofisi: `specials.js`.
-- Metro: hər stansiyanın öz zalı var (`metro.js`, sonundakı siyahı), rəngləri `BakuMetro.cpp` faylındadır. Memar Əcəmi (yaşıl xətt) üçün foto tapılmadı, sadə qalıb.
+- Metro: hər stansiyanın öz zalı var. Zalların siyahısı və bəzəyi `metro_stations.js`, ümumi quruluşu `metro.js`, rəngləri `BakuMetro.cpp` (`Looks`) faylındadır. Yeni qatarı (81-765.B) `qatar.js` qurur. Sıra: `node metro.js ; node qatar.js`, sonra `autos.ps1 -mode prep`. Hamısı fotolara baxılıb qurulub, ölçülər təxminidir, divar şəkilləri sadə rəng ləkələridir.
 - Küçə, rayon və yer adları, GPS: `BakuGuide.cpp`, məlumat `geo.js`. Metro: 27 stansiya, `BakuMetro.cpp`, `metro.js`.
 - Tunellər və yeraltı keçidlər: `lows.js`, `under.js`. Məscidlər, Atəşgah, qüllələr: `sacred.js`. Sea Breeze: `resort.js` (əsl şəkillərə görə).
 - Uydurma yoxdur: ada ayrıca model verməzdən əvvəl əsl şəkli tapın, tapılmasa sadə bina qalsın.
@@ -87,7 +87,8 @@ Layihənin və Unreal-ın yerini `yollar.ps1` tapır, skriptlərə sabit yol (`D
 
 ## Yoxlama
 - `blender -b -P Generator/Tools/look3d.py -- ad,x,hündürlük,z,hədəf_x,hədəf_h,hədəf_z`: hazır bölgənin şəkli, Unreal açmadan (`Shots/bax`).
-- `metro.ps1`: metro səfəri və 27 zal. `node Generator/Tools/stale.js`: layihədə artıq qalan parçalar.
+- `metro.ps1`: metro səfəri və 27 zal. Yığılmış oyunda yalnız zallar: `-BakuMetroTest -MetroHalls` (`Shots/metro_h<n>a.png`, `metro_h<n>b.png`). Unreal-sız baxış: `metro_see.py`.
+- `bash autos_all.sh` (`Generator/Tools`): bütün maşınları yenidən hazırlayır. `node autos_check.js`: hər maşının yaxın şəkli və təkərlə salonda qalan deşiklərin faizi. Təkərlərin protektoru, içi və əyləc diski `wheel_make.js` faylındadır, tək maşına aid düzəlişlər `data/cars/fix.js` faylında. `node Generator/Tools/stale.js`: layihədə artıq qalan parçalar.
 - `node Generator/Tools/surface_check.js Export across <bölgə>`: yolda 5 sm-dən hündür pillələri sayır.
 - `car.ps1 -model 10 -fps 60`: maşının sürülməsini ölçür (qaz, əyləc, döngə, səki). `drive.ps1 -extra "-DriveKmh=130"`: şəhərdə özü sürür.
 - `shots.ps1 -list <ad>`: şəkil və sürət (`Shots/<ad>.txt`). `walk.ps1`: yer və divar. `drive.ps1`: sürmə. `node views.js <ad> "bravo@-46:-2412"`: mağaza qarşısında kamera.

@@ -2,7 +2,6 @@
 import unreal, json, os, sys, time, importlib
 BAKU = os.path.dirname(os.path.normpath(os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())))).replace('\\', '/')   # project folder
 sys.path.insert(0, os.path.join(unreal.SystemLibrary.get_project_directory(), 'Scripts')); import surfaces; importlib.reload(surfaces)
-surfaces.SKY = surfaces.SKY.replace('if(w.y>700)', 'if(w.y>1150){Bounce=float3(1,.965,.9)*(340+90*n.y+40*n.x+20*n.z); return 0;} if(w.y>700)')   # metro halls are bright
 SRC = BAKU + '/Export/Cars/'; TEX = BAKU + '/Generator/Tools/data/cars/tex/'; TO = '/Game/Autos/'
 A = unreal.AssetToolsHelpers.get_asset_tools(); L = unreal.EditorAssetLibrary; ME = unreal.MaterialEditingLibrary; P = unreal.MaterialProperty; t0 = time.time()
 def say(*a): unreal.log('BAKU ' + ' '.join(str(x) for x in a) + '  [%.0f s]' % (time.time() - t0))
@@ -67,25 +66,40 @@ def masters():
     if new:
         w = N(m, 'WorldPosition', -900, 0); n = N(m, 'VertexNormalWS', -900, 120); col = N(m, 'VectorParameter', -900, 240, parameter_name='Color', default_value=unreal.LinearColor(.7, .68, .62, 1))
         c = custom(m, '''struct F{float h(float3 p){return frac(sin(dot(p,float3(127.1,311.7,74.7)))*43758.5);} float n(float3 p){float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);float a=lerp(lerp(lerp(h(i),h(i+float3(1,0,0)),f.x),lerp(h(i+float3(0,1,0)),h(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h(i+float3(0,0,1)),h(i+float3(1,0,1)),f.x),lerp(h(i+float3(0,1,1)),h(i+1),f.x),f.y),f.z);return a;}}f;
-float3 p=W/100; float a=f.n(p*1.3)*.5+f.n(p*3.1)*.3+f.n(p*7)*.2; float v=1-abs(sin((p.x+p.y*.7+p.z*1.3+a*4.2)*1.9)); v=pow(saturate(v),14); float3 c=Col*(.86+.26*a)*(1-.28*v); if(Tile>.05){float3 q=abs(frac(p/Tile)-.5)*Tile; float3 b=abs(Nr); float e=1; if(b.z>.7) e=min(Tile*.5-q.x,Tile*.5-q.y); else e=min(Tile*.5-q.z,b.x>.7?Tile*.5-q.y:Tile*.5-q.x); float3 id=floor(p/Tile); c*=.93+.12*f.h(id); c*=lerp(.62,1,smoothstep(.002,.007,e));} return c;''', [('W', (w, '')), ('Nr', (n, '')), ('Col', (col, '')), ('Tile', num(m, 'Tile', .6, 400))]); ME.connect_material_property(c, '', P.MP_BASE_COLOR); ME.connect_material_property(num(m, 'Rough', .3, 600)[0], '', P.MP_ROUGHNESS); surfaces.sky(m, mood, (c, '')); done(m)
+float3 p=W/100; float a=f.n(p*1.3)*.5+f.n(p*3.1)*.3+f.n(p*7)*.2; float v=1-abs(sin((p.x+p.y*.7+p.z*1.3+a*4.2)*1.9)); v=pow(saturate(v),14); float3 c=Col*(.86+.26*a)*(1-(Tile>.05?.1:0)*v); if(Tile>.05){float3 q=abs(frac(p/Tile)-.5)*Tile; float3 b=abs(Nr); float e=1; if(b.z>.7) e=min(Tile*.5-q.x,Tile*.5-q.y); else e=min(Tile*.5-q.z,b.x>.7?Tile*.5-q.y:Tile*.5-q.x); float3 id=floor(p/Tile); c*=.93+.12*f.h(id); c*=lerp(.62,1,smoothstep(.002,.007,e));} return c;''', [('W', (w, '')), ('Nr', (n, '')), ('Col', (col, '')), ('Tile', num(m, 'Tile', .6, 400))]); ME.connect_material_property(c, '', P.MP_BASE_COLOR); ME.connect_material_property(num(m, 'Rough', .3, 600)[0], '', P.MP_ROUGHNESS); surfaces.sky(m, mood, (c, '')); done(m)
     m, new = master('M_MetroLamp', None, True)
     if new: ME.connect_material_property(custom(m, 'return float3(1,.96,.88)*(W.z>70000?Power:lerp(4000,26,Ng));', [('W', (N(m, 'WorldPosition', -900, 0), '')), ('Ng', night(m)), ('Power', num(m, 'Power', 420, 300))]), '', P.MP_EMISSIVE_COLOR); done(m)
+    m, new = master('M_MetroAmber', None, True)
+    if new: c = N(m, 'Constant3Vector', -500, 0, constant=unreal.LinearColor(130, 66, 6, 1)); ME.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); done(m)
+    for n, k in (('M_MetroWarm', (46, 38, 25)), ('M_MetroSky', (24, 31, 40))):   # shades that glow softly; the sky over the open platforms
+        m, new = master(n, None, True)
+        if new: m.set_editor_property('two_sided', True); c = N(m, 'Constant3Vector', -500, 0, constant=unreal.LinearColor(*k, 1)); ME.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); done(m)
+    m, new = master('M_MetroSign', unreal.BlendMode.BLEND_MASKED)   # letters and plates on the wall: what is black in the picture is not there
+    if new:
+        t = N(m, 'TextureSampleParameter2D', -900, 0, parameter_name='Base', texture=unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture')); ME.connect_material_property(t, 'RGB', P.MP_BASE_COLOR); ME.connect_material_property(custom(m, 'return max(T.r,max(T.g,T.b))*9;', [('T', (t, 'RGB'))], y=200, kind=F1), '', P.MP_OPACITY_MASK); ME.connect_material_property(num(m, 'Rough', .3, 350)[0], '', P.MP_ROUGHNESS); g = custom(m, 'return T*12;', [('T', (t, 'RGB'))], y=450); surfaces.sky(m, mood, (t, 'RGB'), (g, '')); done(m)
+    m, new = master('M_MetroGlass', unreal.BlendMode.BLEND_TRANSLUCENT, True)   # windows of the train: a thin dark pane that is brighter from the side
+    if new:
+        m.set_editor_property('use_translucency_vertex_fog', False); f = custom(m, 'return pow(1-saturate(abs(dot(normalize(V),normalize(Nr)))),4);', [('V', (N(m, 'CameraVectorWS', -900, 0), '')), ('Nr', (N(m, 'VertexNormalWS', -900, 150), ''))], kind=F1); ME.connect_material_property(custom(m, 'return float3(16,18,20)*F;', [('F', (f, ''))], x=-100), '', P.MP_EMISSIVE_COLOR); ME.connect_material_property(custom(m, 'return .16+.5*F;', [('F', (f, ''))], x=-100, y=200, kind=F1), '', P.MP_OPACITY); done(m)
+    m, new = master('M_MetroStop', None, True)
+    if new: c = N(m, 'Constant3Vector', -500, 0, constant=unreal.LinearColor(150, 3, 2, 1)); ME.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); done(m)
     m, new = master('M_MetroBoard')
     if new:
-        t = N(m, 'TextureSampleParameter2D', -900, 0, parameter_name='Base', texture=unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture')); ME.connect_material_property(t, 'RGB', P.MP_BASE_COLOR); ME.connect_material_property(num(m, 'Rough', .35, 200)[0], '', P.MP_ROUGHNESS); g = custom(m, 'return T*(W.z>70000?70:Ng*14);', [('T', (t, 'RGB')), ('W', (N(m, 'WorldPosition', -900, 400), '')), ('Ng', night(m))], y=300); surfaces.sky(m, mood, (t, 'RGB'), (g, '')); done(m)
+        t = N(m, 'TextureSampleParameter2D', -900, 0, parameter_name='Base', texture=unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture')); ME.connect_material_property(t, 'RGB', P.MP_BASE_COLOR); ME.connect_material_property(num(m, 'Rough', .35, 200)[0], '', P.MP_ROUGHNESS); g = custom(m, 'return T*(W.z>70000?(W.y>0?34:24):Ng*14);', [('T', (t, 'RGB')), ('W', (N(m, 'WorldPosition', -900, 400), '')), ('Ng', night(m))], y=300); surfaces.sky(m, mood, (t, 'RGB'), (g, '')); done(m)
     m, new = master('M_MetroTunnel', None, True)
     if new:
         m.set_editor_property('two_sided', True)
-        u = N(m, 'TextureCoordinate', -900, 0); c = custom(m, 'float x=U.x+Shift; float y=U.y; float r=frac(x/1.2); float3 c=float3(.5,.48,.45)*(.55+.45*smoothstep(0,.06,r)*smoothstep(1,.94,r))*(.4+.6*frac(sin(floor(x/1.2)*12.9)*43.7)); c*=.35+.4*step(abs(y-1.2),.05)+.4*step(abs(y-1.5),.04); float d=abs(frac(x/14)-.5)*14; float l=exp(-d*d*3)*exp(-pow((y-2.6)*2.4,2)); return Stand>.5?float3(200,192,172)*(.35+.3*step(.5,frac(U.x/3)))+c:c*7+float3(1,.8,.5)*l*900;', [('U', (u, '')), ('Shift', num(m, 'Shift', 0, 200)), ('Stand', num(m, 'Stand', 0, 300))]); ME.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); done(m)
+        u = N(m, 'TextureCoordinate', -900, 0); c = custom(m, 'float x=U.x+Shift; float y=U.y; float r=frac(x/1.2); float3 c=float3(.5,.48,.45)*(.55+.45*smoothstep(0,.06,r)*smoothstep(1,.94,r))*(.4+.6*frac(sin(floor(x/1.2)*12.9)*43.7)); c*=.35+.4*step(abs(y-1.2),.05)+.4*step(abs(y-1.5),.04); float d=abs(frac(x/14)-.5)*14; float l=exp(-d*d*3)*exp(-pow((y-2.6)*2.4,2)); return Stand>.5?float3(46,44,40)*(.35+.3*step(.5,frac(U.x/3)))+c*8:c*7+float3(1,.8,.5)*l*900;', [('U', (u, '')), ('Shift', num(m, 'Shift', 0, 200)), ('Stand', num(m, 'Stand', 0, 300))]); ME.connect_material_property(c, '', P.MP_EMISSIVE_COLOR); done(m)
     m, new = master('M_MetroM')
     if new:
         c = N(m, 'Constant3Vector', -500, 0, constant=unreal.LinearColor(.85, .85, .85, 1)); ME.connect_material_property(c, '', P.MP_BASE_COLOR); g = custom(m, 'return float3(1,1,1)*Ng*16;', [('Ng', night(m))], y=300); surfaces.sky(m, mood, (c, ''), (g, '')); done(m)
 def metro():
-    S = TO; k = {'wall': S + 'M_MetroStone', 'column': S + 'M_MetroStone', 'floor': S + 'M_MetroStone', 'ceil': S + 'M_MetroStone', 'accent': S + 'M_MetroStone', 'stone': S + 'M_MetroStone', 'lamp': S + 'M_MetroLamp', 'solid': S + 'M_AutoSolid', 'glass': S + 'M_AutoGlassClear', 'tunnel': S + 'M_MetroTunnel', 'glowwhite': S + 'M_MetroM'}
-    for b in ('name', 'way0', 'way1', 'exit', 'line'): k[b] = S + 'M_MetroBoard'
+    S = TO; k = {'wall': S + 'M_MetroStone', 'column': S + 'M_MetroStone', 'floor': S + 'M_MetroStone', 'ceil': S + 'M_MetroStone', 'accent': S + 'M_MetroStone', 'stone': S + 'M_MetroStone', 'lamp': S + 'M_MetroLamp', 'solid': S + 'M_AutoSolid', 'glass': S + 'M_MetroGlass', 'tunnel': S + 'M_MetroTunnel', 'glowwhite': S + 'M_MetroM', 'head': S + 'M_MetroLamp', 'amber': S + 'M_MetroAmber', 'warm': S + 'M_MetroWarm', 'sky': S + 'M_MetroSky', 'letters': S + 'M_MetroSign', 'plates': S + 'M_MetroSign'}
+    for b in ('name', 'way0', 'way1', 'exit', 'line', 'led', 'dest', 'screen', 'sos', 'memo0', 'memo1'): k[b] = S + 'M_MetroBoard'
     look = {'T_' + a: unreal.load_asset(b) for a, b in k.items()}
     for n in ['Hall_s%d' % i for i in range(27)] + ['Coach', 'Entrance', 'Pyramid']:
         if not unreal.BakuMaker.make(BAKU + '/Export/Metro/' + n + '.gltf', '', '/Game/Metro/' + n, look, True): unreal.log_error('BAKU metro shape failed ' + n)
+    for n in ('Train_head', 'Train_mid', 'Train_door', 'Train_doorB'):
+        if not unreal.BakuMaker.make(BAKU + '/Export/Metro/' + n + '.gltf', '', '/Game/Metro/' + n, look, False): unreal.log_error('BAKU metro train failed ' + n)
     say('METRO SHAPES')
 def picture(f, name, most=1024):
     p = TO + 'T/' + name if name != 'T_plates' else TO + name

@@ -9,6 +9,7 @@
 #include "CanvasItem.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/StaticMesh.h"
@@ -29,34 +30,38 @@ static const FVector HallAt(0, 60000, 130000), CoachAt(0, -60000, 130000);
 // how the halls look: kind of hall, walls, columns, floor, accent; read by eye from photographs of the stations
 struct FLook { const TCHAR* Name; int32 Kind; uint32 Wall, Column, Floor, Accent; };
 static const FLook Looks[] = {   // in the order of the stations; the shapes come from metro.js, one hall each
-	{ TEXT("İçərişəhər"), 1, 0xd2c39c, 0xcdbb8f, 0x8d8b88, 0x4a4642 },
-	{ TEXT("Sahil"), 1, 0x7a5f4e, 0xc4aa8e, 0xb5a792, 0x8a6f5c },
-	{ TEXT("28 May"), 1, 0x9a9690, 0xe4ddce, 0xc9c3b8, 0xbdb4a2 },
-	{ TEXT("Gənclik"), 0, 0xd6c29c, 0xc9bfa6, 0x6f6c69, 0x4b4744 },
-	{ TEXT("Nəriman Nərimanov"), 0, 0xe6d6ae, 0xa47a2c, 0x7c776f, 0x5a4a30 },
-	{ TEXT("Bakmil"), 3, 0xc9ccce, 0xc2b9a4, 0x7d6a62, 0x5a5c60 },
-	{ TEXT("Ulduz"), 0, 0xb09a78, 0xd8d2c2, 0x8a8884, 0x3a3836 },
-	{ TEXT("Koroğlu"), 0, 0xa9aba8, 0x8d928f, 0xa8aaab, 0x3c403f },
-	{ TEXT("Qara Qarayev"), 0, 0xaab4bc, 0xb0a68c, 0x8f7f72, 0x2c2c2e },
-	{ TEXT("Neftçilər"), 0, 0xe0d4b4, 0xb09a68, 0x8f8674, 0x3a342c },
-	{ TEXT("Xalqlar Dostluğu"), 0, 0xdfe3e6, 0xd8d0bc, 0xb9bdc0, 0x3d4248 },
-	{ TEXT("Əhmədli"), 0, 0xd9dad6, 0xb5b6b2, 0x9fa09c, 0x2a2a2c },
-	{ TEXT("Həzi Aslanov"), 0, 0xb9b08e, 0x4a4a4e, 0xa99f8a, 0x3a3a3e },
-	{ TEXT("Dərnəgül"), 2, 0xe7dcc2, 0x3a2f28, 0xc9b597, 0x6a4632 },
-	{ TEXT("Azadlıq prospekti"), 2, 0xe6d7b4, 0x5a4636, 0xd8cbb0, 0x7a5a3c },
-	{ TEXT("Nəsimi"), 0, 0xe6d9bb, 0xc9cacb, 0x5f5a56, 0x3a3c52 },
-	{ TEXT("Memar Əcəmi"), 0, 0xd8d2c4, 0xcbbd9f, 0x85817b, 0x5a5044 },
-	{ TEXT("20 Yanvar"), 0, 0xc2a26c, 0xc8ab78, 0x7a7672, 0x6a5030 },
-	{ TEXT("İnşaatçılar"), 0, 0x8f8d86, 0xcdbd9a, 0x8d8a85, 0x4a4844 },
-	{ TEXT("Elmlər Akademiyası"), 1, 0xc9b48c, 0xe2cfa6, 0x8a5a38, 0x6e4026 },
-	{ TEXT("Nizami"), 1, 0xf0ece2, 0xefeae0, 0x4f4c4a, 0xc7c0b2 },
-	{ TEXT("Cəfər Cabbarlı"), 1, 0xa7a6a4, 0x8f8f92, 0x57504c, 0x3a3a3e },
-	{ TEXT("Şah İsmayıl Xətai"), 1, 0xc9c6be, 0xdddbd5, 0xb9b4ab, 0x5a5856 },
-	{ TEXT("Xocəsən"), 3, 0xeceff1, 0xdfe1e4, 0x8c8f92, 0x33363a },
-	{ TEXT("Avtovağzal"), 2, 0xd2bf9c, 0x8a2a28, 0xc9c5bd, 0x8c7354 },
-	{ TEXT("Memar Əcəmi"), 2, 0xd9c49a, 0xc9b58c, 0xd8c8a6, 0xb39a6c },
-	{ TEXT("8 Noyabr"), 2, 0x4a3a30, 0x5a4a3e, 0x8d7658, 0x2e2622 }, };
+	{ TEXT("İçərişəhər"), 1, 0xd9c79c, 0xd6c59a, 0x56565a, 0x1c1b1a },
+	{ TEXT("Sahil"), 1, 0xcbb596, 0xc9b597, 0xa08c74, 0x6b5a4c },
+	{ TEXT("28 May"), 1, 0xe2d4b0, 0xe8dcba, 0x57544f, 0x26241f },
+	{ TEXT("Gənclik"), 0, 0xd3c196, 0xcbbd98, 0x877d70, 0x1f1d1b },
+	{ TEXT("Nəriman Nərimanov"), 0, 0xe8e4d8, 0xc3a03a, 0x8e7a6e, 0x17161a },
+	{ TEXT("Bakmil"), 3, 0xdcdedf, 0xcfcac0, 0x94928e, 0x4a4c50 },
+	{ TEXT("Ulduz"), 0, 0xa68f60, 0xd0cec6, 0x74767a, 0x1d1d1f },
+	{ TEXT("Koroğlu"), 0, 0xa2a49c, 0x7e847f, 0xb6b8bc, 0x17181a },
+	{ TEXT("Qara Qarayev"), 0, 0xc4c8cb, 0x9c8a62, 0x5c5854, 0x121214 },
+	{ TEXT("Neftçilər"), 0, 0xe8e3d1, 0xa89a76, 0x8f6a58, 0x171513 },
+	{ TEXT("Xalqlar Dostluğu"), 0, 0xd9dbd7, 0xd9d2bf, 0xa39684, 0x1a1a1c },
+	{ TEXT("Əhmədli"), 0, 0xcfcdc2, 0xc8c8c2, 0x8f8d89, 0x17171a },
+	{ TEXT("Həzi Aslanov"), 0, 0xd2cdac, 0x565055, 0xb3a992, 0x1d1c1c },
+	{ TEXT("Dərnəgül"), 2, 0xe4dcc6, 0x3a2f28, 0xe6dfcc, 0x3a1e18 },
+	{ TEXT("Azadlıq prospekti"), 2, 0xe2d6b6, 0x8a3a22, 0xe6dcc4, 0x2a2320 },
+	{ TEXT("Nəsimi"), 0, 0xdcc48e, 0xd8d8dc, 0x9a5a48, 0x3a1c1c },
+	{ TEXT("Memar Əcəmi"), 0, 0xcdb690, 0x8a8680, 0x5f564e, 0x1a1817 },
+	{ TEXT("20 Yanvar"), 0, 0xcfa062, 0xcf9f60, 0x9a9488, 0x1c1a18 },
+	{ TEXT("İnşaatçılar"), 0, 0xb8b7b0, 0xd2c49c, 0x7d7873, 0x26221f },
+	{ TEXT("Elmlər Akademiyası"), 1, 0xdcd2b6, 0xe0d5b8, 0x8d8168, 0x2b2622 },
+	{ TEXT("Nizami"), 1, 0xe6e0d0, 0xe8e2d2, 0x5a504c, 0x1d1a19 },
+	{ TEXT("Cəfər Cabbarlı"), 1, 0xd2cfc4, 0xd6d2c6, 0x776959, 0x7a4a2c },
+	{ TEXT("Şah İsmayıl Xətai"), 1, 0xeceef0, 0xeef0f0, 0x9d9488, 0x7d7368 },
+	{ TEXT("Xocəsən"), 3, 0xefece2, 0xefece2, 0x3a3835, 0x4a3a32 },
+	{ TEXT("Avtovağzal"), 2, 0xc8a872, 0x8a2a28, 0xc9cdcf, 0x6e2a20 },
+	{ TEXT("Memar Əcəmi"), 2, 0xdad5c6, 0xc8c4b8, 0xcbb48e, 0x2a2626 },
+	{ TEXT("8 Noyabr"), 2, 0x645044, 0x645044, 0xb0946c, 0x5a4a40 }, };
 static const FLook& LookOf(int32 S, const FString& N) { if (S >= 0 && S < UE_ARRAY_COUNT(Looks) && N == Looks[S].Name) return Looks[S]; for (const auto& L : Looks) if (N == L.Name) return L; return Looks[0]; }
+// Bir ucu bağlı zallar (metro_stations.js-də end) və bir yolu olan açıq stansiya
+static bool OneEnd(int32 S) { return S == 0 || S == 20 || S == 22; } static bool OneTrack(int32 S) { return S == 23; }
+// FString::ToUpper yalnız latın hərflərini böyüdür
+static FString Upper(const FString& T) { FString R; for (TCHAR C : T) { static const TCHAR A[] = TEXT("əçşğöüıi"), B[] = TEXT("ƏÇŞĞÖÜIİ"); int32 K = 0; while (A[K] && A[K] != C) K++; R.AppendChar(A[K] ? B[K] : FChar::ToUpper(C)); } return R; }
 static FLinearColor Tone(uint32 H) { return FLinearColor(FColor(H >> 16 & 255, H >> 8 & 255, H & 255)); }
 static UStaticMesh* Shape(const TCHAR* N) { UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Metro/%s.%s"), N, N)); if (!M) UE_LOG(LogTemp, Error, TEXT("BAKU no metro shape %s"), N); return M; }
 
@@ -64,19 +69,20 @@ ABakuMetro::ABakuMetro()
 {
 	PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); auto Make = [this](const FString& N) { auto* C = CreateDefaultSubobject<UStaticMeshComponent>(*N); C->SetupAttachment(RootComponent); C->SetMobility(EComponentMobility::Movable); C->SetCastShadow(false); C->SetVisibility(false); return C; };
 	Hall = Make(TEXT("Hall")); Coach = Make(TEXT("Coach")); for (int32 I = 0; I < 8; I++) { auto* C = Make(FString::Printf(TEXT("Wagon%d"), I)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); Cars.Add(C); }
-	for (int32 I = 0; I < 14; I++) { auto* L = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Lamp%d"), I)); L->SetupAttachment(RootComponent); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(0); L->SetAttenuationRadius(1500); L->SetSourceRadius(40); L->SetCastShadows(false); L->SetLightColor(FLinearColor(1, .95f, .87f)); Lamps.Add(L); }
+	for (int32 I = 0; I < 4; I++) { auto* D = CreateDefaultSubobject<UInstancedStaticMeshComponent>(*FString::Printf(TEXT("Leaf%d"), I)); D->SetupAttachment(RootComponent); D->SetMobility(EComponentMobility::Movable); D->SetCollisionEnabled(ECollisionEnabled::NoCollision); D->SetCastShadow(false); D->SetVisibility(false); Leaves.Add(D); }
+	for (int32 I = 0; I < 14; I++) { auto* L = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Lamp%d"), I)); L->SetupAttachment(RootComponent); L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(0); L->SetAttenuationRadius(1500); L->SetSourceRadius(40); L->SetCastShadows(false); L->SpecularScale = 0; L->SetLightColor(FLinearColor(1, .95f, .87f)); Lamps.Add(L); }
 	for (int32 I = 0; I < 12; I++) { auto* P = CreateDefaultSubobject<USkeletalMeshComponent>(*FString::Printf(TEXT("Folk%d"), I)); P->SetupAttachment(RootComponent); P->SetCollisionProfileName(TEXT("NoCollision")); P->SetVisibility(false); Folk.Add(P); }
 }
 ABakuMetro* ABakuMetro::Get(const UObject* O) { static TWeakObjectPtr<ABakuMetro> G; UWorld* W = O ? O->GetWorld() : nullptr; if (!W) return nullptr; if (!G.IsValid() || G->GetWorld() != W) { TActorIterator<ABakuMetro> I(W); G = I ? *I : nullptr; } return G.Get(); }
-void ABakuMetro::BeginPlay() { Super::BeginPlay(); Coach->SetStaticMesh(Shape(TEXT("Coach"))); Coach->SetWorldLocation(CoachAt); Coach->SetCollisionProfileName(TEXT("BlockAll")); auto* W = ABakuTraffic::Mesh(TEXT("Car_metro")); for (auto& C : Cars) C->SetStaticMesh(W); }
+void ABakuMetro::BeginPlay() { Super::BeginPlay(); Coach->SetStaticMesh(Shape(TEXT("Coach"))); Coach->SetWorldLocation(CoachAt); Coach->SetCollisionProfileName(TEXT("BlockAll")); /* 81-765.B: baş, iki ara, tərsinə baş (Generator/Tools/qatar.js) */ for (int32 I = 0; I < Cars.Num(); I++) Cars[I]->SetStaticMesh(Shape(I % 4 == 0 || I % 4 == 3 ? TEXT("Train_head") : TEXT("Train_mid"))); for (int32 I = 0; I < 4; I++) { Leaves[I]->SetStaticMesh(Shape(I % 2 ? TEXT("Train_doorB") : TEXT("Train_door"))); for (int32 K = 0; K < 32; K++) Leaves[I]->AddInstance(FTransform::Identity); } }
 bool ABakuMetro::Below(const UObject* W, FVector& Door) { auto* M = Get(W); auto* G = M ? ABakuGuide::Get(W) : nullptr; if (!G || M->Station < 0) return false; const auto& S = G->Stations[M->Station]; Door = S.Doors[FMath::Clamp(M->Exit, 0, S.Doors.Num() - 1)]; for (const auto& D : M->Doors) if (D.Station == M->Station && D.Door == M->Exit) Door = D.At.GetLocation(); return true; }
 FVector ABakuMetro::Home() const { return HallAt; }
 
 // ---- pictures with words
-UTextureRenderTarget2D* ABakuMetro::Board(const FString& Text, const FLinearColor& Back, int32 W, int32 H, bool bMetro)
+UTextureRenderTarget2D* ABakuMetro::Board(const FString& Text, const FLinearColor& Back, int32 W, int32 H, bool bMetro, const FLinearColor& Ink)
 {
 	auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, W, H, RTF_RGBA8, Back, false); if (!FApp::CanEverRender()) return T; Keep.Add(T); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(W, H), Back); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B); float Left = 0; if (bMetro) { FCanvasTileItem R(FVector2D(H * .12, H * .12), FVector2D(H * .76, H * .76), FLinearColor(.75f, .02f, .02f)); C->DrawItem(R); FCanvasTextItem M(FVector2D(H * .5, H * .5), FText::FromString(TEXT("M")), ABakuGuide::Letters(true, H * .42f), FLinearColor::White); M.bCentreX = M.bCentreY = true; C->DrawItem(M); Left = H * .9f; }
-	const float Room = W - Left - H * .3f; const int32 Px = FMath::FloorToInt(FMath::Min(H * .5f, Room / FMath::Max(1, Text.Len()) / .58f)); FCanvasTextItem I(FVector2D(Left + (W - Left) / 2, H / 2), FText::FromString(Text), ABakuGuide::Letters(true, Px * .85f), FLinearColor::White); I.bCentreX = I.bCentreY = true; C->DrawItem(I); UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
+	const float Room = W - Left - H * .3f; const int32 Px = FMath::FloorToInt(FMath::Min(H * .5f, Room / FMath::Max(1, Text.Len()) / .58f)); FCanvasTextItem I(FVector2D(Left + (W - Left) / 2, H / 2), FText::FromString(Text), ABakuGuide::Letters(true, Px * .85f), Ink); I.bCentreX = I.bCentreY = true; C->DrawItem(I); UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
 }
 UTextureRenderTarget2D* ABakuMetro::NameBoard(int32 S) { if (auto* T = Boards.Find(S)) return *T; auto* T = Board(ABakuGuide::Get(this)->Stations[S].Name, FLinearColor(.006f, .035f, .2f), 1024, 128, true); Boards.Add(S, T); return T; }
 UTextureRenderTarget2D* ABakuMetro::Scheme(int32 L, int32 At)
@@ -85,15 +91,43 @@ UTextureRenderTarget2D* ABakuMetro::Scheme(int32 L, int32 At)
 	for (int32 I = 0; I < Q.Stops.Num(); I++) { const float P = 74 + I * D; const bool b = Q.Stops[I] == At; const float Z = b ? 22 : 14; FCanvasTileItem O(FVector2D(P - Z, 46 - Z), FVector2D(Z * 2, Z * 2), b ? FLinearColor(.02f, .02f, .02f) : Q.Color); C->DrawItem(O); TArray<FString> W; G->Stations[Q.Stops[I]].Name.ParseIntoArray(W, TEXT(" ")); for (int32 K = 0; K < W.Num(); K++) { FCanvasTextItem N(FVector2D(FMath::Clamp(P, 60.f, 1988.f), 70 + K * 24), FText::FromString(W[K]), ABakuGuide::Letters(b, 14), FLinearColor(.02f, .02f, .03f)); N.bCentreX = true; C->DrawItem(N); } } UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
 }
 FString ABakuMetro::Towards(int32 Side) const { auto* G = ABakuGuide::Get(this); const auto& L = G->Lines[G->Stations[Station].Line].Stops; const int32 I = L.IndexOfByKey(Station), To = Side == 0 ? L.Num() - 1 : 0; return I == To ? FString() : G->Stations[L[To]].Name; }
+// Divardakı qırmızı, yaşıl və bənövşəyi lövhəciklər: xəttin stansiyaları bir cərgədə
+UTextureRenderTarget2D* ABakuMetro::Plates(int32 S)
+{
+	auto* G = ABakuGuide::Get(this); const auto& Q = G->Lines[G->Stations[S].Line]; const int32 N = Q.Stops.Num(); auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, 2048, 104, RTF_RGBA8, FLinearColor::Black, false); if (!FApp::CanEverRender()) return T; Keep.Add(T); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(2048, 104), FLinearColor::Black); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B);
+	const float W = 2048.f / FMath::Max(N, 8), L0 = (2048 - W * N) / 2; for (int32 I = 0; I < N; I++) { const bool b = Q.Stops[I] == S; FCanvasTileItem P(FVector2D(L0 + I * W + 5, 8), FVector2D(W - 10, 88), b ? Q.Color * .42f : Q.Color * .85f); P.BlendMode = SE_BLEND_Opaque; C->DrawItem(P); TArray<FString> A; Upper(G->Stations[Q.Stops[I]].Name).ParseIntoArray(A, TEXT(" ")); for (int32 J = 0; J < A.Num(); J++) { FCanvasTextItem M(FVector2D(L0 + (I + .5f) * W, 52 + (J - (A.Num() - 1) * .5f) * 24), FText::FromString(A[J]), ABakuGuide::Letters(true, FMath::Min(15.f, (W - 18) / FMath::Max(1, A[J].Len()) * 1.28f)), FLinearColor(.9f, .88f, .82f)); M.bCentreX = M.bCentreY = true; C->DrawItem(M); } }
+	UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
+}
+// Tavandan asılan ekran: stansiya, xətt və hər iki istiqamət
+UTextureRenderTarget2D* ABakuMetro::Screen(int32 S)
+{
+	auto* G = ABakuGuide::Get(this); const auto& Q = G->Lines[G->Stations[S].Line]; auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, 640, 358, RTF_RGBA8, FLinearColor(.75f, .77f, .8f), false); if (!FApp::CanEverRender()) return T; Keep.Add(T); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); auto Box = [&](float A, float B, float W, float H, const FLinearColor& K) { FCanvasTileItem R(FVector2D(A, B), FVector2D(W, H), K); R.BlendMode = SE_BLEND_Opaque; C->DrawItem(R); }; auto Put = [&](const FString& W, float A, float B, int32 Px, const FLinearColor& K) { FCanvasTextItem I(FVector2D(A, B), FText::FromString(W), ABakuGuide::Letters(true, Px), K); I.bCentreX = I.bCentreY = true; C->DrawItem(I); };
+	Box(0, 0, 640, 358, FLinearColor(.75f, .77f, .8f)); Put(TEXT("Qatarlara minik"), 320, 34, 17, FLinearColor(.05f, .06f, .08f)); Put(G->Stations[S].Name, 320, 92, 30, FLinearColor(.03f, .04f, .08f)); const int32 N = Q.Stops.Num(); const float D = 560.f / FMath::Max(1, N - 1); Box(40, 184, 560, 7, Q.Color); for (int32 I = 0; I < N; I++) { const bool b = Q.Stops[I] == S; const float R = b ? 13 : 7; Box(40 + I * D - R, 187.5f - R, R * 2, R * 2, b ? FLinearColor(.8f, .3f, .02f) : Q.Color * .6f); }
+	const FString A = G->Stations[Q.Stops[0]].Name, B = G->Stations[Q.Stops.Last()].Name; Box(0, 296, 320, 62, Q.Color * .8f); Box(320, 296, 320, 62, FLinearColor(.05f, .28f, .09f)); Put(TEXT("←  ") + A, 160, 327, 17, FLinearColor::White); Put(B + TEXT("  →"), 480, 327, 17, FLinearColor::White); UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
+}
+UTextureRenderTarget2D* ABakuMetro::Memo(const TArray<FString>& Lines)
+{
+	const FLinearColor Back(.012f, .09f, .075f); auto* T = UKismetRenderingLibrary::CreateRenderTarget2D(this, 512, 1054, RTF_RGBA8, Back, false); if (!FApp::CanEverRender()) return T; Keep.Add(T); UCanvas* C; FVector2D Size; FDrawToRenderTargetContext X; UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, T, C, Size, X); FCanvasTileItem B(FVector2D(0, 0), FVector2D(512, 1054), Back); B.BlendMode = SE_BLEND_Opaque; C->DrawItem(B); const float H = 1054.f / (Lines.Num() + 1); for (int32 I = 0; I < Lines.Num(); I++) { if (Lines[I].IsEmpty()) { FCanvasTileItem R(FVector2D(0, H * (I + .55f)), FVector2D(512, H * .9f), FLinearColor(.32f, .02f, .03f)); R.BlendMode = SE_BLEND_Opaque; C->DrawItem(R); continue; } FCanvasTextItem M(FVector2D(256, H * (I + 1)), FText::FromString(Lines[I]), ABakuGuide::Letters(true, FMath::Min(48.f, 460.f / FMath::Max(1, Lines[I].Len()) * 1.3f)), FLinearColor(.85f, .82f, .7f)); M.bCentreX = M.bCentreY = true; C->DrawItem(M); } UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, X); return T;
+}
 int32 ABakuMetro::NextStop(int32 Side) const { auto* G = ABakuGuide::Get(this); const auto& L = G->Lines[G->Stations[Station].Line].Stops; const int32 I = L.IndexOfByKey(Station) + (Side == 0 ? 1 : -1); return L.IsValidIndex(I) ? L[I] : -1; }
 void ABakuMetro::Dress(UStaticMeshComponent* C, int32 S)
 {
 	C->EmptyOverrideMaterials(); auto* G = ABakuGuide::Get(this); const auto& L = LookOf(S, G->Stations[S].Name); const auto Names = C->GetMaterialSlotNames(); for (int32 I = 0; I < Names.Num(); I++)
 	{
-		const FString N = Names[I].ToString().Mid(2); uint32 K = 0; if (N == TEXT("wall")) K = L.Wall; else if (N == TEXT("column")) K = L.Column; else if (N == TEXT("floor")) K = L.Floor; else if (N == TEXT("accent")) K = L.Accent; else if (N == TEXT("ceil")) K = 0xe9e7e2; if (K) { if (auto* D = C->CreateDynamicMaterialInstance(I)) { D->SetVectorParameterValue(TEXT("Color"), Tone(K)); D->SetScalarParameterValue(TEXT("Tile"), N == TEXT("floor") ? .6f : N == TEXT("ceil") ? 0.f : 1.2f); D->SetScalarParameterValue(TEXT("Rough"), N == TEXT("floor") ? .16f : N == TEXT("ceil") ? .8f : .28f); } continue; }
-		UTextureRenderTarget2D* T = nullptr; if (N == TEXT("name")) T = NameBoard(S); else if (N == TEXT("way0") || N == TEXT("way1")) { const FString To = Towards(N == TEXT("way1") ? 1 : 0); T = Board(To.IsEmpty() ? TEXT("Son stansiya") : To + TEXT(" istiqaməti"), FLinearColor(.008f, .05f, .25f), 512, 96); } else if (N == TEXT("exit")) T = Board(TEXT("Şəhərə çıxış"), FLinearColor(.01f, .2f, .06f), 512, 128); if (T) if (auto* D = C->CreateDynamicMaterialInstance(I)) D->SetTextureParameterValue(TEXT("Base"), T);
+		FString N = Names[I].ToString().Mid(2); if (OneTrack(S) && N.StartsWith(TEXT("way"))) N = N == TEXT("way0") ? TEXT("way1") : TEXT("way0"); uint32 K = 0; if (N == TEXT("wall")) K = L.Wall; else if (N == TEXT("column")) K = L.Column; else if (N == TEXT("floor")) K = L.Floor; else if (N == TEXT("accent")) K = L.Accent; else if (N == TEXT("ceil")) K = 0xe9e7e2; if (K) { if (auto* D = C->CreateDynamicMaterialInstance(I)) { D->SetVectorParameterValue(TEXT("Color"), Tone(K)); D->SetScalarParameterValue(TEXT("Tile"), N == TEXT("floor") ? .6f : N == TEXT("ceil") ? 0.f : 1.2f); D->SetScalarParameterValue(TEXT("Rough"), N == TEXT("floor") ? .27f : N == TEXT("ceil") ? .8f : .28f); } continue; }
+		UTextureRenderTarget2D* T = nullptr; if (N == TEXT("name")) T = NameBoard(S); else if (N == TEXT("letters")) { FString W; for (TCHAR Q : Upper(G->Stations[S].Name)) { W.AppendChar(Q); W.AppendChar(TEXT(' ')); } const bool bSteel = S == 1 || S == 15 || S >= 22; T = Board(W.TrimEnd(), FLinearColor::Black, 1024, 64, false, bSteel ? FLinearColor(.62f, .64f, .68f) : FLinearColor(.42f, .26f, .09f)); } else if (N == TEXT("plates")) T = Plates(S); else if (N == TEXT("screen")) T = Screen(S); else if (N == TEXT("sos")) T = Board(TEXT("SOS"), FLinearColor(.5f, .01f, .015f), 256, 170); else if (N == TEXT("line")) T = Scheme(G->Stations[S].Line, S); else if (N == TEXT("memo0")) T = Memo({ TEXT("AZƏRBAYCAN"), TEXT("XALQI"), TEXT("20 YANVAR"), TEXT(""), TEXT("ŞƏHİDLƏRİNİ"), TEXT("HEÇ VAXT"), TEXT("UNUTMAYACAQ") }); else if (N == TEXT("memo1")) T = Memo({ TEXT("BİZİM"), TEXT("QƏLBİMİZDƏ"), TEXT("DAİM"), TEXT(""), TEXT("YAŞAYACAQLAR") }); else if (N == TEXT("way0") || N == TEXT("way1")) { const FString To = Towards(N == TEXT("way1") ? 1 : 0); T = Board(To.IsEmpty() ? TEXT("Son stansiya") : To + TEXT(" istiqaməti"), FLinearColor(.008f, .05f, .25f), 512, 96); } else if (N == TEXT("exit")) T = Board(TEXT("Şəhərə çıxış"), FLinearColor(.01f, .2f, .06f), 512, 128); if (T) if (auto* D = C->CreateDynamicMaterialInstance(I)) D->SetTextureParameterValue(TEXT("Base"), T);
 	}
 }
+// Qatarın yazıları: qabaqda getdiyi son stansiya, qapıların üstündə növbəti stansiya və xətt; axırdakı başın fənərləri qırmızıdır
+void ABakuMetro::Write()
+{
+	auto* G = ABakuGuide::Get(this); const FLinearColor Dark(.002f, .002f, .002f), Amber(1, .52f, .06f), Green(.05f, 1, .22f); for (int32 S = 0; S < 2; S++)
+	{
+		const FString To = Towards(S), End = To.IsEmpty() ? FString(TEXT("Son stansiya")) : To; const int32 N = NextStop(S); auto* Dest = Board(Upper(End), Dark, 512, 112, false, Amber); auto* Led = Board(N >= 0 ? G->Stations[N].Name : End, Dark, 512, 48, false, Green); auto* Map = Scheme(G->Stations[Station].Line, Station);
+		for (int32 I = 0; I < 4; I++) { auto* C = Cars[S * 4 + I].Get(); const auto Names = C->GetMaterialSlotNames(); for (int32 K = 0; K < Names.Num(); K++) { const FString Q = Names[K].ToString().Mid(2); if (Q == TEXT("head") && I == 3) { if (auto* Red = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Autos/M_MetroStop.M_MetroStop"))) C->SetMaterial(K, Red); } UTextureRenderTarget2D* T = Q == TEXT("dest") ? Dest : Q == TEXT("led") ? Led : Q == TEXT("line") ? Map : nullptr; if (!T) continue; auto* D = Cast<UMaterialInstanceDynamic>(C->GetMaterial(K)); if (!D) D = C->CreateDynamicMaterialInstance(K); if (D) D->SetTextureParameterValue(TEXT("Base"), T); } }
+	}
+}
+void ABakuMetro::Tell(const FString& Text) { auto* T = Board(Text, FLinearColor(.002f, .002f, .002f), 512, 48, false, FLinearColor(.05f, 1, .22f)); const auto Names = Coach->GetMaterialSlotNames(); for (int32 I = 0; I < Names.Num(); I++) if (Names[I] == TEXT("T_led")) { auto* D = Cast<UMaterialInstanceDynamic>(Coach->GetMaterial(I)); if (!D) D = Coach->CreateDynamicMaterialInstance(I); if (D) D->SetTextureParameterValue(TEXT("Base"), T); } }
 // Over each tunnel mouth hangs a black board with yellow-green digits, as in the real stations: where the line goes, the time of day, and how long ago the last train left
 void ABakuMetro::Face(float Dt)
 {
@@ -124,19 +158,21 @@ void ABakuMetro::Put(int32 S, int32 K)
 // ---- under the ground
 void ABakuMetro::Show(int32 S)
 {
-	auto* G = ABakuGuide::Get(this); Station = S; const auto& L = LookOf(S, G->Stations[S].Name); Hall->SetStaticMesh(Shape(*FString::Printf(TEXT("Hall_s%d"), S))); Hall->SetWorldLocation(HallAt); Hall->SetCollisionProfileName(TEXT("BlockAll")); Hall->SetVisibility(true); Dress(Hall, S);
-	const float Y = L.Kind == 1 ? 390 : L.Kind == 2 ? 480 : 380; for (int32 I = 0; I < Lamps.Num(); I++) { const float Z = -39 + (I / 2) * 13.f; Lamps[I]->SetWorldLocation(HallAt + FVector((I % 2 ? 1 : -1) * (L.Kind == 1 ? (I / 2 % 2 ? 710 : 60) : 460), Z * 100, Y - 30)); Lamps[I]->SetIntensity(L.Kind == 1 ? 2100 : 1900); }
-	FRandomStream R(S * 77 + 5); for (int32 I = 0; I < Folk.Num(); I++) { Folk[I]->SetVisibility(true); ABakuPeople::Dress(Folk[I], R.RandHelper(FMath::Max(1, ABakuPeople::Models()))); const float X = (R.FRand() < .5f ? -1 : 1) * R.FRandRange(380, 480), Z = R.FRandRange(-3700, 3700); Folk[I]->SetWorldLocationAndRotation(HallAt + FVector(X, Z, 0), FRotator(0, (X > 0 ? -90 : 90) + R.FRandRange(-50, 50), 0)); }
-	Trains[0].T = 14; Trains[1].T = 34; bRide = false; Coach->SetVisibility(false); MoveTrains(0); if (auto* Sk = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) Sk->SetInside(true, true); News = G->Stations[S].Name + TEXT(" stansiyası"); Clock = 5;
+	auto* G = ABakuGuide::Get(this); Station = S; const auto& L = LookOf(S, G->Stations[S].Name); Hall->SetStaticMesh(Shape(*FString::Printf(TEXT("Hall_s%d"), S))); Hall->SetWorldLocationAndRotation(HallAt, FRotator(0, OneTrack(S) ? 180 : 0, 0)); Hall->SetCollisionProfileName(TEXT("BlockAll")); Hall->SetVisibility(true); Dress(Hall, S);
+	const float Y = L.Kind == 1 ? 390 : L.Kind == 2 ? 480 : 380; for (int32 I = 0; I < Lamps.Num(); I++) { const float Z = -39 + (I / 2) * 13.f; Lamps[I]->SetWorldLocation(HallAt + FVector((I % 2 ? 1 : -1) * (L.Kind == 1 ? (I / 2 % 2 ? 710 : 60) : 460), Z * 100, Y - 30)); Lamps[I]->SetIntensity(L.Kind == 1 ? 900 : 800); }
+	FRandomStream R(S * 77 + 5); for (int32 I = 0; I < Folk.Num(); I++) { Folk[I]->SetVisibility(true); ABakuPeople::Dress(Folk[I], R.RandHelper(FMath::Max(1, ABakuPeople::Models()))); const float X = (R.FRand() < .5f || OneTrack(S) ? -1 : 1) * R.FRandRange(380, 480), Z = R.FRandRange(-3700, 3700); Folk[I]->SetWorldLocationAndRotation(HallAt + FVector(X, Z, 0), FRotator(0, (X > 0 ? -90 : 90) + R.FRandRange(-50, 50), 0)); }
+	Trains[0].T = 14; Trains[1].T = 34; bRide = false; Coach->SetVisibility(false); Write(); MoveTrains(0); if (auto* Sk = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) Sk->SetInside(true, true); News = G->Stations[S].Name + TEXT(" stansiyası"); Clock = 5;
 }
 void ABakuMetro::Place(ABakuWalker* W, const FVector& At, float Yaw) { W->SetActorLocationAndRotation(At + FVector(0, 0, 96), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics); if (auto* PC = Cast<APlayerController>(W->GetController())) PC->SetControlRotation(FRotator(-5, Yaw, 0)); }
-void ABakuMetro::Enter(ABakuWalker* W, int32 S, int32 K) { Exit = K; Show(S); const float E = K % 2 ? -1 : 1; Place(W, HallAt + FVector(0, E * 5250, 240), -90 * E); }
+void ABakuMetro::Enter(ABakuWalker* W, int32 S, int32 K) { Exit = K; Show(S); const float E = K % 2 && !OneEnd(S) ? -1 : 1; Place(W, HallAt + FVector(0, E * 5250, 240), -90 * E); }
 // 46 seconds between two trains of one direction: in from the dark, 15 s at the platform, out again
 void ABakuMetro::MoveTrains(float Dt)
 {
 	for (int32 S = 0; S < 2; S++)
 	{
-		auto& T = Trains[S]; const bool bEnd = Station >= 0 && NextStop(S) < 0 && Towards(S).IsEmpty(); T.T = FMath::Fmod(T.T + Dt, 46.f); float Z = 1e6; const float A = T.T; if (A < 9) Z = -FMath::Square(9 - A) * 1.55f; else if (A < 24) Z = 0; else if (A < 33) Z = FMath::Square(A - 24) * 1.1f; T.bStands = A >= 9 && A < 24; T.Z = Z; const float D = S == 0 ? 1 : -1; for (int32 I = 0; I < 4; I++) { auto* C = Cars[S * 4 + I].Get(); const bool bShow = Z < 1e5; if (C->IsVisible() != bShow) C->SetVisibility(bShow); if (bShow) C->SetWorldLocationAndRotation(HallAt + FVector(-D * 760, D * (Z + 29.7f - I * 19.8f) * 100, -112), FRotator(0, D > 0 ? 0 : 180, 0)); } if (bEnd && Z < 1e5) T.bStands = false;
+		auto& T = Trains[S]; const bool bEnd = Station >= 0 && NextStop(S) < 0 && Towards(S).IsEmpty(); T.T = FMath::Fmod(T.T + Dt, 46.f); float Z = 1e6; const float A = T.T; if (A < 9) Z = -FMath::Square(9 - A) * 1.55f; else if (A < 24) Z = 0; else if (A < 33) Z = FMath::Square(A - 24) * 1.1f; if (S == 1 && OneTrack(Station)) Z = 1e6; T.bStands = A >= 9 && A < 24; T.Z = Z; const float D = S == 0 ? 1 : -1; for (int32 I = 0; I < 4; I++) { auto* C = Cars[S * 4 + I].Get(); const bool bShow = Z < 1e5; if (C->IsVisible() != bShow) C->SetVisibility(bShow); if (bShow) C->SetWorldLocationAndRotation(HallAt + FVector(-D * 760, D * (Z + 29.7f - I * 19.8f) * 100, -112), FRotator(0, (D > 0 ? 0 : 180) + (I == 3 ? 180 : 0), 0)); }
+		// qapılar: qatar dayananda perron tərəfdəkilər yana sürüşür, getməzdən əvvəl bağlanır
+		{ const bool bShow = Z < 1e5; const float Open = bEnd ? 0 : FMath::SmoothStep(9.7f, 11.4f, A) * (1 - FMath::SmoothStep(21.4f, 23.1f, A)); static const float At[2][4] = { { -7.1f, -2.42f, 2.22f, 6.72f }, { -7.1f, -2.37f, 2.37f, 7.1f } }; for (int32 L = 0; L < 2; L++) { auto* M = Leaves[S * 2 + L].Get(); if (M->IsVisible() != bShow) M->SetVisibility(bShow); if (!bShow) continue; TArray<FTransform> P; for (int32 I = 0; I < 4; I++) { const FTransform Car = Cars[S * 4 + I]->GetComponentTransform(); const bool bHead = I == 0 || I == 3; for (int32 K = 0; K < 4; K++) for (int32 Q = 0; Q < 2; Q++) { const bool bPlatform = (Q == 0) != (I == 3); const float O = bPlatform ? Open * 66 : 0; P.Add(FTransform(FRotator(0, Q ? 180 : 0, 0), FVector(Q ? -O * .03f : O * .03f, At[bHead ? 0 : 1][K] * 100 + ((L == 0) != (Q == 1) ? O : -O), 0)) * Car); } } M->BatchUpdateInstancesTransforms(0, P, true, true, true); } } if (bEnd && Z < 1e5) T.bStands = false;
 		if (A < 9 || (A > 24 && A < 33)) Rumble = FMath::Max(Rumble, .8f * FMath::Clamp(1 - FMath::Abs(Z) / 130, 0.f, 1.f));
 	}
 }
@@ -149,7 +185,7 @@ FString ABakuMetro::Ask(const FVector& At)
 }
 void ABakuMetro::Ride(ABakuWalker* W, int32 Side)
 {
-	auto* G = ABakuGuide::Get(this); Line = G->Stations[Station].Line; Dir = Side == 0 ? 1 : -1; Stop = NextStop(Side); if (Stop < 0) return; bRide = true; Way = Speed = 0; Dwell = 0; Trip = FMath::Clamp(FVector::Dist2D(G->Stations[Station].At, G->Stations[Stop].At) / 100, 700., 3000.) * .16f; Hall->SetVisibility(false); Hall->SetCollisionEnabled(ECollisionEnabled::NoCollision); for (auto& C : Cars) C->SetVisibility(false); Coach->SetVisibility(true);
+	auto* G = ABakuGuide::Get(this); Line = G->Stations[Station].Line; Dir = Side == 0 ? 1 : -1; Stop = NextStop(Side); if (Stop < 0) return; bRide = true; Way = Speed = 0; Dwell = 0; Trip = FMath::Clamp(FVector::Dist2D(G->Stations[Station].At, G->Stations[Stop].At) / 100, 700., 3000.) * .16f; Hall->SetVisibility(false); Hall->SetCollisionEnabled(ECollisionEnabled::NoCollision); for (auto& C : Cars) C->SetVisibility(false); for (auto& C : Leaves) C->SetVisibility(false); Coach->SetVisibility(true); Tell(G->Stations[Stop].Name);
 	const auto Names = Coach->GetMaterialSlotNames(); Tunnel.Reset(); for (int32 I = 0; I < Names.Num(); I++) { const FString N = Names[I].ToString(); if (N == TEXT("T_tunnel")) { if (auto* D = Coach->CreateDynamicMaterialInstance(I)) Tunnel.Add(D); } if (N == TEXT("T_line")) if (auto* D = Coach->CreateDynamicMaterialInstance(I)) D->SetTextureParameterValue(TEXT("Base"), Scheme(Line, Station)); }
 	for (int32 I = 0; I < Lamps.Num(); I++) { Lamps[I]->SetWorldLocation(CoachAt + FVector(0, (-8.4 + I * 1.4) * 100, 195)); Lamps[I]->SetIntensity(I < 13 ? 90 : 0); } FRandomStream R(FMath::Rand()); for (int32 I = 0; I < Folk.Num(); I++) { const bool b = I < 7; Folk[I]->SetVisibility(b); if (b) Folk[I]->SetWorldLocationAndRotation(CoachAt + FVector((I % 2 ? 1 : -1) * R.FRandRange(35, 60), -760 + I * 250 + R.FRandRange(-40, 40), 0), FRotator(0, R.FRandRange(0, 360), 0)); }
 	Place(W, CoachAt + FVector(0, 120, 0), 90); News = FString::Printf(TEXT("Növbəti stansiya: %s"), *G->Stations[Stop].Name); Clock = 7;
@@ -157,13 +193,13 @@ void ABakuMetro::Ride(ABakuWalker* W, int32 Side)
 void ABakuMetro::Leave(ABakuWalker* W, bool bFar)
 {
 	auto* G = ABakuGuide::Get(this); const auto& S = G->Stations[Station]; if (bFar && S.Doors.Num() > 1) Exit = (Exit + S.Doors.Num() / 2) % S.Doors.Num(); const int32 Was = Station; FVector Door; Below(this, Door); FQuat Rot = FQuat::Identity; bool bBuilt = false; for (int32 I = 0; I < Doors.Num(); I++) if (Doors[I].Station == Was && Doors[I].Door == Exit) { Door = Doors[I].At.GetLocation(); Rot = Doors[I].At.GetRotation(); bBuilt = DoorParts[I] != nullptr; }
-	Station = -1; bRide = false; Hall->SetVisibility(false); Hall->SetCollisionEnabled(ECollisionEnabled::NoCollision); Coach->SetVisibility(false); for (auto& C : Cars) C->SetVisibility(false); for (auto& L : Lamps) L->SetIntensity(0); for (auto& P : Folk) P->SetVisibility(false); if (auto* Sk = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) Sk->SetInside(false);
+	Station = -1; bRide = false; Hall->SetVisibility(false); Hall->SetCollisionEnabled(ECollisionEnabled::NoCollision); Coach->SetVisibility(false); for (auto& C : Cars) C->SetVisibility(false); for (auto& C : Leaves) C->SetVisibility(false); for (auto& L : Lamps) L->SetIntensity(0); for (auto& P : Folk) P->SetVisibility(false); if (auto* Sk = Cast<ABakuSky>(UGameplayStatics::GetActorOfClass(this, ABakuSky::StaticClass()))) Sk->SetInside(false);
 	const FVector To = Door + Rot.RotateVector(FVector(0, bBuilt ? 390 : 0, 0)); if (auto* Wd = ABakuWorld::Get(this)) { Wd->Rush(To); if (!bBuilt || !Wd->Solid(To)) { FVector P = To; const auto& C = Baku::City(); double BD = 1e18; for (const FVector& Q : C.Paths) { const double D = FVector::DistSquared2D(Q, To); if (D < BD) { BD = D; P = Q; } } Place(W, P + FVector(0, 0, 25), Rot.Rotator().Yaw + 90); W->Hold(false); News.Empty(); return; } } FHitResult H; FCollisionQueryParams Q(NAME_None, true, W); FVector At = To + FVector(0, 0, 100); if (GetWorld()->LineTraceSingleByChannel(H, To + FVector(0, 0, 250), To - FVector(0, 0, 900), ECC_Visibility, Q)) At = H.ImpactPoint; Place(W, At, Rot.Rotator().Yaw + 90); News.Empty();
 }
 bool ABakuMetro::Use(ABakuWalker* W)
 {
 	const FVector At = W->GetActorLocation(); auto* G = ABakuGuide::Get(this); if (!G || Ask(At).IsEmpty()) return Station >= 0; if (bRide) { const int32 S = Dir > 0 ? 0 : 1; Exit = 0; Show(Station); Trains[S].T = 13; MoveTrains(0); Place(W, HallAt + FVector(S == 0 ? -430 : 430, 0, 0), S == 0 ? 0 : 180); return true; }
-	if (Station >= 0) { const FVector L = At - HallAt; if (FMath::Abs(L.Y) > 5080 && L.Z > 150) { const int32 T = G->Stations[Station].Twin; if (L.Y < 0 && T >= 0) Enter(W, T, 0); else Leave(W, (L.Y < 0) != (Exit % 2 == 1)); } else { const int32 S = L.X < 0 ? 0 : 1; if (Trains[S].bStands) Ride(W, S); } return true; }
+	if (Station >= 0) { const FVector L = At - HallAt; if (FMath::Abs(L.Y) > 5080 && L.Z > 150) { const int32 T = G->Stations[Station].Twin; if (L.Y < 0 && T >= 0) Enter(W, T, 0); else Leave(W, !OneEnd(Station) && (L.Y < 0) != (Exit % 2 == 1)); } else { const int32 S = L.X < 0 ? 0 : 1; if (Trains[S].bStands) Ride(W, S); } return true; }
 	for (const auto& D : Doors) if (FVector::DistSquared(D.At.GetLocation(), At) < 1.4e5) { Enter(W, D.Station, D.Door); return true; } return false;
 }
 void ABakuMetro::Tick(float Dt)
@@ -172,7 +208,7 @@ void ABakuMetro::Tick(float Dt)
 	if (bRide)
 	{
 		// speeds up, runs, slows down before the station; the tunnel lamps fly past the windows
-		if (Dwell > 0) { Speed = 0; Dwell -= Dt; if (Dwell <= 0) { const auto& L = G->Lines[Line].Stops; const int32 I = L.IndexOfByKey(Station) + Dir; if (L.IsValidIndex(I)) { Stop = L[I]; Trip = FMath::Clamp(FVector::Dist2D(G->Stations[Station].At, G->Stations[Stop].At) / 100, 700., 3000.) * .16f; Way = 0; News = FString::Printf(TEXT("Növbəti stansiya: %s"), *G->Stations[Stop].Name); Clock = 7; } else Dwell = 1; } }
+		if (Dwell > 0) { Speed = 0; Dwell -= Dt; if (Dwell <= 0) { const auto& L = G->Lines[Line].Stops; const int32 I = L.IndexOfByKey(Station) + Dir; if (L.IsValidIndex(I)) { Stop = L[I]; Trip = FMath::Clamp(FVector::Dist2D(G->Stations[Station].At, G->Stations[Stop].At) / 100, 700., 3000.) * .16f; Way = 0; News = FString::Printf(TEXT("Növbəti stansiya: %s"), *G->Stations[Stop].Name); Tell(G->Stations[Stop].Name); Clock = 7; } else Dwell = 1; } }
 		else { const float Rest = Trip - Way, Top = 17; Speed = FMath::Min(FMath::Min(Speed + 1.6f * Dt, Top), FMath::Sqrt(FMath::Max(.3f, 2 * 1.5f * Rest))); Way += Speed * Dt; if (Way >= Trip - .15f) { Station = Stop; Exit = 0; Dwell = 14; Speed = 0; News = FString::Printf(TEXT("%s stansiyası"), *G->Stations[Station].Name); Clock = 8; const auto Names = Coach->GetMaterialSlotNames(); for (int32 I = 0; I < Names.Num(); I++) if (Names[I] == TEXT("T_line")) if (auto* D = Cast<UMaterialInstanceDynamic>(Coach->GetMaterial(I))) D->SetTextureParameterValue(TEXT("Base"), Scheme(Line, Station)); } }
 		static float Shift = 0; Shift = FMath::Fmod(Shift + Speed * Dt * Dir, 5200.f); for (auto& T : Tunnel) { T->SetScalarParameterValue(TEXT("Shift"), Shift); T->SetScalarParameterValue(TEXT("Stand"), Dwell > 0 ? 1 : 0); } Rumble = FMath::Max(Rumble, .25f + Speed / 30); Coach->SetWorldLocation(CoachAt + FVector(FMath::Sin(Now * 7) * .25f, 0, FMath::Sin(Now * 11) * .2f) * Speed / 17); return;
 	}
@@ -182,13 +218,13 @@ void ABakuMetro::Tick(float Dt)
 	for (int32 S = 0; S < G->Stations.Num() && Made < 1; S++) for (int32 K = 0; K < G->Stations[S].Doors.Num() && Made < 1; K++) { const FVector& D = G->Stations[S].Doors[K]; if (FVector::DistSquared2D(D, Me) > 2.5e9 || (W && !W->Solid(D)) || Doors.ContainsByPredicate([&](const FDoor& Q) { return Q.Station == S && Q.Door == K; })) continue; Put(S, K); Made++; }
 }
 
-// -BakuMetroTest [-MetroAt=Sahil]: street door, hall, train, ride, next station, back to the street, then all halls
+// -BakuMetroTest [-MetroAt=Sahil]: street door, hall, train, ride, next station, back to the street, then all halls; -MetroHalls only the halls (metro_h<n>a, metro_h<n>b)
 void ABakuMetro::Test(float Dt)
 {
 	static int32 Step = 0, S = -1, Seen = 0; static float T = 0, Limit = 0; T += Dt; Limit += Dt; auto* G = ABakuGuide::Get(this); auto* PC = GetWorld()->GetFirstPlayerController(); auto* W = PC ? Cast<ABakuWalker>(PC->GetPawn()) : nullptr; if (!W || !G || !G->Stations.Num()) return; auto Shot = [](const TCHAR* N) { FScreenshotRequest::RequestScreenshot(Baku::Shots() / FString::Printf(TEXT("metro_%s.png"), N), true, false); }; auto Go = [&]() { Step++; T = 0; }; if (Limit > 170) { UE_LOG(LogTemp, Error, TEXT("BAKU METRO TEST stuck at step %d"), Step); FPlatformMisc::RequestExit(false); return; }
 	switch (Step)
 	{
-	case 0: if (T > 3) { FString N = TEXT("Sahil"); FParse::Value(FCommandLine::Get(), TEXT("MetroAt="), N); for (int32 I = 0; I < G->Stations.Num(); I++) if (ABakuGuide::Plain(G->Stations[I].Name).Contains(ABakuGuide::Plain(N))) { S = I; break; } const FVector D = G->Stations[S].Doors[0]; if (auto* Wd = ABakuWorld::Get(this)) Wd->Rush(D); W->Hold(true); W->SetActorLocation(D + FVector(0, 1500, 3000), false, nullptr, ETeleportType::TeleportPhysics); Go(); } break;
+	case 0: if (T > 3 && FParse::Param(FCommandLine::Get(), TEXT("MetroHalls"))) { W->Hold(true); Step = 18; T = 0; } else if (T > 3) { FString N = TEXT("Sahil"); FParse::Value(FCommandLine::Get(), TEXT("MetroAt="), N); for (int32 I = 0; I < G->Stations.Num(); I++) if (ABakuGuide::Plain(G->Stations[I].Name).Contains(ABakuGuide::Plain(N))) { S = I; break; } const FVector D = G->Stations[S].Doors[0]; if (auto* Wd = ABakuWorld::Get(this)) Wd->Rush(D); W->Hold(true); W->SetActorLocation(D + FVector(0, 1500, 3000), false, nullptr, ETeleportType::TeleportPhysics); Go(); } break;
 	case 1: if (T > 9) { int32 K = -1; for (int32 I = 0; I < Doors.Num(); I++) if (Doors[I].Station == S && (K < 0 || DoorParts[I])) K = I; if (K < 0) { UE_LOG(LogTemp, Error, TEXT("BAKU METRO no door")); Step = 90; break; } const FTransform D = Doors[K].At; Place(W, D.TransformPosition(FVector(420, 560, 0)), D.Rotator().Yaw - 128); UE_LOG(LogTemp, Display, TEXT("BAKU METRO doors near %s: %d, built %d"), *G->Stations[S].Name, Doors.Num(), DoorParts.FilterByPredicate([](const auto& Q) { return Q != nullptr; }).Num()); Go(); } break;
 	case 2: if (T > 2.5f) { Shot(TEXT("1_giris")); Go(); } break;
 	case 3: if (T > .8f) { for (const auto& D : Doors) if (D.Station == S) { W->SetActorLocation(D.At.TransformPosition(FVector(0, 200, 100)), false, nullptr, ETeleportType::TeleportPhysics); break; } Go(); } break;
@@ -207,8 +243,11 @@ void ABakuMetro::Test(float Dt)
 	case 15: if (T > 1.5f) { Shot(TEXT("7_novbeti")); Go(); } break;
 	case 16: if (T > .6f) { Leave(W, false); Go(); } break;
 	case 17: if (T > 6) { const FVector P = W->GetActorLocation(); UE_LOG(LogTemp, Display, TEXT("BAKU METRO outside at %.0f, %.0f, height %.1f, street %s, %s"), -P.X / 100, P.Y / 100, P.Z / 100, *G->Street, *G->District); Shot(TEXT("8_cixis")); Go(); } break;
-	case 18: if (T > .8f) { if (Seen >= G->Stations.Num()) { UE_LOG(LogTemp, Display, TEXT("BAKU METRO all %d halls shown"), Seen); Step = 90; break; } Enter(W, Seen, 0); Place(W, HallAt + FVector(LookOf(Seen, G->Stations[Seen].Name).Kind == 1 ? 0 : -330, 3300, 0), -96); Trains[0].T = 10; T = 0; Step = 19; } break;
-	case 19: if (T > .55f) { static const int32 Pick[] = { 1, 3, 4, 8, 10, 15, 19, 26 }; for (int32 I = 0; I < 8; I++) if (Pick[I] == Seen) Shot(*FString::Printf(TEXT("st%d"), I)); Seen++; T = .3f; Step = 18; } break;
+	case 18: if (T > .8f) { if (!FParse::Param(FCommandLine::Get(), TEXT("MetroHalls"))) { Step = 90; break; } if (Seen >= G->Stations.Num()) { UE_LOG(LogTemp, Display, TEXT("BAKU METRO all %d halls shown"), Seen); Step = 90; break; } Enter(W, Seen, 0); Place(W, HallAt + FVector(LookOf(Seen, G->Stations[Seen].Name).Kind == 1 ? 0 : OneTrack(Seen) ? -300 : -150, 3300, 0), LookOf(Seen, G->Stations[Seen].Name).Kind == 1 ? -92 : -84); Trains[0].T = 11.8f; MoveTrains(0); T = 0; Step = 19; } break;
+	case 19: if (T > 1.1f) { Shot(*FString::Printf(TEXT("h%da"), Seen)); T = 0; Step = 20; } break;
+	case 20: if (T > .35f) { const bool b = LookOf(Seen, G->Stations[Seen].Name).Kind == 1; if (Seen == 7) Place(W, HallAt + FVector(-400, 4140, 0), -128); else Place(W, HallAt + FVector(b ? -480 : -120, 1500, 0), OneTrack(Seen) ? -35 : -140); Trains[0].T = 13; T = 0; Step = 21; } break;
+	case 21: if (T > .7f) { Shot(*FString::Printf(TEXT("h%db"), Seen)); T = 0; Step = 22; } break;
+	case 22: if (T > .35f) { Seen++; T = 1; Step = 18; } break;
 	case 90: UE_LOG(LogTemp, Display, TEXT("BAKU METRO TEST DONE")); FPlatformMisc::RequestExit(false); Step = 91; break;
 	}
 }

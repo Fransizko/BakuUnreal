@@ -133,7 +133,7 @@ LEAF = '''float3 c=A*Col.rgb; float gy=dot(c,float3(.35,.5,.15)); c=lerp(gy.xxx,
 import json as _json
 EXT = _json.load(open(os.path.join(unreal.SystemLibrary.get_project_directory(), 'Content', 'BakuData', 'extent.json')))   # the area of the map and light pictures, written by sky_full.js
 # Light from the sky, worked out once for the whole city (Generator/Tools/skylight.js): narrow streets are darker, squares open; sunlit ground lights the walls. Rooms (above 700 m) get their own soft light.
-SKY = '''float3 w=float3(-W.x,W.z,W.y)/100; float3 n=normalize(float3(-N.x,N.z,N.y)); if(w.y>700){Bounce=float3(1,.95,.88)*(62+24*n.y+14*n.x+8*n.z); return 0;}
+SKY = '''float3 w=float3(-W.x,W.z,W.y)/100; float3 n=normalize(float3(-N.x,N.z,N.y)); if(w.y>1150){Bounce=float3(1,.97,.92)*(W.y>0?17+9*saturate(-N.z):6); return 1;} if(w.y>700){Bounce=float3(1,.95,.88)*(62+24*n.y+14*n.x+8*n.z); return 0;}
 float2 uv=(w.xz+n.xz*3.2-float2(X0,Z0))*float2(1/SX,1/SZ); float4 s=Texture2DSampleLevel(Sky,SkySampler,float2(uv.x,1-uv.y),0); float h=w.y-(s.a*255-4);
 float o=h<8?lerp(s.r,s.g,saturate((h-1.5)/6.5)):lerp(s.g,s.b,saturate((h-8)/14)); o=lerp(o,1,smoothstep(24,60,h)); if(any(uv<0)||any(uv>1)) o=1; o=lerp(.42,1,o*o*(1.5-.5*o)); float low=smoothstep(2.4,4.4,-h);
 Bounce=lerp(Sun/3.14159*float3(.95,.82,.64)*(.17*SunUp*o*saturate(.62-.55*n.y)),float3(1,.86,.62)*(Sun*.011+9)*(1+.35*n.y),low); return lerp(o,.05,low);'''.replace('X0', '%.1f' % EXT['x0']).replace('Z0', '%.1f' % EXT['z0']).replace('SX', '%.1f' % (EXT['x1'] - EXT['x0'])).replace('SZ', '%.1f' % (EXT['z1'] - EXT['z0']))   # below the street lies a tunnel: lamps instead of sky
@@ -163,7 +163,8 @@ def wetness(m, rgb, rough, bump, soak):
     if bump: ME.connect_material_property(c, 'Nw', P.MP_NORMAL)
     return c, a
 def sky(m, mood, albedo, glow=None, wet=None):
-    """Adds the light of the sky to a surface: shade for the skylight, bounced sun as a weak glow of its own colour."""
+    """Adds the light of the sky to a surface: shade for the skylight, bounced sun as a weak glow of its own colour.
+    With an occlusion of 0 the engine drops the glow too. The metro halls and the train (1300 m up) have no skylight, so there it is 1 and the surfaces light themselves a little."""
     E = lambda c, x, y: ME.create_material_expression(m, c, x, y); c = E(unreal.MaterialExpressionCustom, -350, 900); ins = []
     for k in ('W', 'N', 'Sky', 'Sun', 'SunUp'): i = unreal.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
     o = unreal.CustomOutput(); o.set_editor_property('output_name', 'Bounce'); o.set_editor_property('output_type', OT.CMOT_FLOAT3)
