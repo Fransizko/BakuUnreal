@@ -1,296 +1,108 @@
-// Heydər Əliyev Mərkəzi. OSM konturu və foto üzrə təxmini dam profili.
-module.exports=({o,YR,M,chunk,vert,quad,tri})=>{
- const PK=o.reduce((a,b)=>a[1]>b[1]?a:b),eN=[.738,-.675],eW=[-.675,-.738];
- const n=o.length,idx=p=>o.reduce((b,q,i)=>Math.hypot(q[0]-p[0],q[1]-p[1])<Math.hypot(o[b][0]-p[0],o[b][1]-p[1])?i:b,0);
- const ss=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
- const bell=(x,w)=>Math.exp(-((x/w)**2));
- const local=(x,z)=>[eN,eW].map(d=>(x-PK[0])*d[0]+(z-PK[1])*d[1]);
- const seg=(x,z,i)=>{const a=o[i],b=o[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))),p=[a[0]+dx*t,a[1]+dz*t];return[Math.hypot(p[0]-x,p[1]-z),p]};
- const ins=(x,z)=>{let c=false;for(let i=0,j=n-1;i<n;j=i++)if((o[i][1]>z)!==(o[j][1]>z)&&x<(o[j][0]-o[i][0])*(z-o[i][1])/(o[j][1]-o[i][1])+o[i][0])c=!c;return c};
- const world=(p,q)=>[0,1].map(i=>PK[i]+(p*eN[i]+q*eW[i])/(eN[0]**2+eN[1]**2));
- // Daxili həyətin ucu girişə tərəf daralır.
- const courtPoint=a=>{
-   const t=Math.sin(a);
-   return world(32-6*t+17*Math.cos(a)*(1-.38*t),116+30*t);
- };
- const court=(x,z)=>{
-   const [p,q]=local(x,z),t=(q-116)/30;
-   if(Math.abs(t)>1.08)return null;
-   const u=(p-32+6*t)/(17*(1-.38*t));
-   if(u*u+t*t>=1)return null;
-   return courtPoint(Math.atan2(t,u));
- };
- // Qatların başlanğıcı uzun şərq kənarında, hər biri ayrı radiusla.
- const grooves=[30,61,92].map(d=>[103+.423*d,148-.906*d]);
- function channel(p,q){
-   let depth=0;
-   for(const [a,b] of grooves){
-     const r=(a-p)/57;
-     if(r<0||r>1)continue;
-     const width=1.75*(1-r)+.55;
-     const distance=q-b-12*r+12*r*r;
-     depth=Math.max(depth,3.4*ss((1-r)*1.5)*ss(r*8)*bell(distance,width));
-   }
-   return depth;
- }
- // Damı parkdan girişə doğru üç en kəsiyi ilə birləşdiririk.
- const high=(x,z)=>{
-   const [p,q]=local(x,z);
-   const peak=56*bell(q,51)*(.10+.90*bell(p,36));
-   const rear=13+peak+5*bell(p-112,42)+4*bell(q-84,44);
-   // İki tağ arasında örtüyün özü meydana qədər enir.
-   const dip=16.9*bell(p-28,16)*ss((q-117)/54);
-   const hall=17+23*bell(p-64,p<64?20:14)-dip;
-   const t=ss((q-88)/84)*(1-ss((p-77)/26));
-   return rear*(1-t)+hall*t+4.2*bell(p-116,34)*bell(q-76,62);
- };
- const S=.68,x0=Math.min(...o.map(p=>p[0]))-S,x1=Math.max(...o.map(p=>p[0]))+S,z0=Math.min(...o.map(p=>p[1]))-S,z1=Math.max(...o.map(p=>p[1]))+S,W=Math.ceil((x1-x0)/S),H=Math.ceil((z1-z0)/S),g=[];
- for(let j=0;j<=H;j++){g.push([]);for(let i=0;i<=W;i++){let x=x0+i*S,z=z0+j*S,in0=ins(x,z);const inner=court(x,z);
- if(inner){
-   if(Math.hypot(inner[0]-x,inner[1]-z)>3*S){g[j].push(null);continue}
-   [x,z]=inner;in0=false;
- }else if(!in0){let b=[1e9,[x,z]];for(let k=0;k<n;k++){const c=seg(x,z,k);if(c[0]<b[0])b=c}if(b[0]<S*1.5){x=b[1][0];z=b[1][1]}else{g[j].push(null);continue}}const h=high(x,z);g[j].push({p:[x,YR(x,z)+h,z],in0,h})}}
- // creases between the sides are rounded; the open edges and the ground line stay where they are
- for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){const c=g[j][i];if(!c)continue;let r=1e9;for(let k=0;k<n;k++)r=Math.min(r,seg(c.p[0],c.p[2],k)[0]);const [p,q]=local(c.p[0],c.p[2]);
- if(p<56&&q>78&&q<151)r=Math.min(r,Math.abs(Math.hypot((p-32+6*(q-116)/30)/(17*(1-.38*(q-116)/30)),(q-116)/30)-1)*12);
- c.k=!c.in0?0:Math.min(1,Math.max(0,(r-1)/9))}
- for(let t=0;t<56;t++){const N=[];for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){const c=g[j][i];if(!c||!c.k)continue;let a=0,b=0;for(const q of[g[j][i-1],g[j][i+1],g[j-1]?.[i],g[j+1]?.[i]])if(q){a+=q.h;b++}N.push([c,c.h+(a/b-c.h)*.7*c.k])}for(const[c,h]of N)c.h=h}
- for(const R of g)for(const c of R)if(c){
-   c.slot=channel(...local(c.p[0],c.p[2]));
-   c.p[1]=YR(c.p[0],c.p[2])+c.h-c.slot;
- }
- // smooth normals from the finished surface
- const V=(a,b)=>a.map((v,i)=>v-b[i]),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],U=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)};
- for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){const c=g[j][i];if(!c)continue;const G=(a,b)=>g[a]?.[b]?.p,l=G(j,i-1)||c.p,r=G(j,i+1)||c.p,u=G(j-1,i)||c.p,d=G(j+1,i)||c.p;let m=X(V(d,u),V(r,l));if(m[1]<0)m=m.map(v=>-v);c.n=Math.hypot(...m)<1e-5?[0,1,0]:U(m)}
- let tris=0;
- // Şüşə ilə ağ panelin sərhədini üçbucağın içində kəsirik.
- // Sərhəddə hər iki material eyni nöqtədən istifadə edir.
- function roofFace(face,m){
-   const c=chunk(m,face[0].p[0],face[0].p[2]);
-   const ids=face.map(v=>vert(c,v.p,v.n,[v.p[0]/4,v.p[2]/4]));
-   for(let i=2;i<ids.length;i++){tri(c,ids[0],ids[i-1],ids[i]);tris++}
- }
- function splitRoof(face){
-   const white=[],glass=[];
-   for(let i=0;i<3;i++){
-     const a=face[i],b=face[(i+1)%3];
-     (a.slot>1.4?glass:white).push(a);
-     if((a.slot>1.4)===(b.slot>1.4))continue;
-     const t=(1.4-a.slot)/(b.slot-a.slot);
-     const mix=(x,y)=>x.map((v,k)=>v+(y[k]-v)*t);
-     const point={p:mix(a.p,b.p),n:U(mix(a.n,b.n))};
-     white.push(point);glass.push(point);
-   }
-   if(white.length)roofFace(white,M.white);
-   if(glass.length)roofFace(glass,M.glass);
- }
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-   const q=[g[j][i],g[j][i+1],g[j+1][i+1],g[j+1][i]];
-   if(q.some(v=>!v)||!q.some(v=>v.in0))continue;
-   if(q.every(v=>v.slot<=1.4))roofFace(q,M.white);
-   else{splitRoof([q[0],q[1],q[2]]);splitRoof([q[0],q[2],q[3]])}
- }
- // the open sides: glass with a fine grid, the thick edge of the skin above it
- const pane=(m,a,b,ya,yb,Ya,Yb,N,off)=>{const c=chunk(m,a[0],a[1]),P=(p,h)=>[p[0]+N[0]*off,h,p[1]+N[2]*off];if(Ya-ya<.03&&Yb-yb<.03)return;quad(c,vert(c,P(a,ya),N,[0,ya/4]),vert(c,P(b,yb),N,[.4,yb/4]),vert(c,P(b,Yb),N,[.4,Yb/4]),vert(c,P(a,Ya),N,[0,Ya/4]));tris+=2};
- const sgn=o.reduce((s,p,i)=>{const q=o[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0)>0?1:-1;
- // Kontur boyunca bərabər addımlı şüşə fasad və örtüyün kəsikləri.
- const end=o[idx([2271,3311])];
- const step=local(...o[(idx(end)+1)%n])[1]>140?1:-1;
- const edge=[{p:end,s:0}];
- for(let i=idx(end);i!==idx(PK);){
-   const a=o[i];
-   i=(i+step+n)%n;
-   const b=o[i],l=Math.hypot(...V(b,a)),count=Math.ceil(l/.48),start=edge.at(-1).s;
-   for(let j=1;j<=count;j++)edge.push({p:a.map((v,k)=>v+(b[k]-v)*j/count),s:start+l*j/count});
- }
- const nearest=xy=>edge.reduce((a,b)=>Math.hypot(...V(a.p,xy))<Math.hypot(...V(b.p,xy))?a:b).s;
- const turn=nearest([2331,3261]),back=nearest([2363,3323]),first=nearest([2363,3261]),lastFold=nearest([2470,3358]);
- function skin(rows,panels=false){
-   for(let i=0;i<rows.length;i++){
-     const row=rows[i],before=rows[Math.max(0,i-1)],after=rows[Math.min(i+1,rows.length-1)];
-     row.normals=row.map((v,k)=>{
-       const tangent=V(after[k],before[k]),down=V(row[Math.min(k+1,row.length-1)],row[Math.max(0,k-1)]);
-       return U(X(tangent,down)).map(x=>x*step*sgn);
-     });
-     if(!i)continue;
-     const c=chunk(M.white,row[0][0],row[0][2]);
-     const indices=(r,u)=>r.map((v,k)=>vert(c,v,r.normals[k],[u/8,k/6]));
-     const a=indices(before,i-1),b=indices(row,i);
-     for(let k=1;k<row.length;k++){quad(c,a[k-1],a[k],b[k],b[k-1]);tris+=2}
-     if(panels){
-       const join=(p,q,l,r,d)=>{
-         const m=chunk(M.metal,p[0],p[2]);
-         const point=(x,N,w)=>vert(m,x.map((v,j)=>v+.018*N[j]+w*d[j]),N,[w,0]);
-         quad(m,point(p,l,-.014),point(q,r,-.014),point(q,r,.014),point(p,l,.014));tris+=2;
-       };
-       for(let k=1;k<row.length;k++){
-         if(i%4===0)join(row[k-1],row[k],row.normals[k-1],row.normals[k],U(V(row[k],before[k])));
-         if(k%3===0)join(before[k],row[k],before.normals[k],row.normals[k],U(V(row[k],row[k-1])));
-       }
-     }
-   }
- }
- // Həyətin şüşəsi, metal profilləri və daxili haşiyə.
- for(let i=0;i<240;i++){
-   const a=courtPoint(i*Math.PI/120),b=courtPoint((i+1)*Math.PI/120);
-   const d=U(V(b,a)),N=[d[1],0,-d[0]];
-   const ya=YR(...a),yb=YR(...b),ha=ya+high(...a),hb=yb+high(...b);
-   pane(M.glass,a,b,ya-1,yb-1,ha,hb,N,0);
-   pane(M.white,a,b,ha-1,hb-1,ha+.12,hb+.12,N,.04);
-   if(i%3===0)pane(M.metal,a,a.map((v,j)=>v+.1*d[j]),ya-.5,ya-.5,ha-1,ha-1,N,.09);
-   for(let h=2.8;h<Math.min(ha-ya,hb-yb)-1;h+=2.8)
-     pane(M.metal,a,b,ya+h,yb+h,ya+h+.09,yb+h+.09,N,.08);
- }
- const lip=[],sill=[];
- for(let i=0;i<edge.length;i++){
-   const {p,s}=edge[i],y=YR(...p),h=high(...p),[u,v]=local(...p);
-   const d=U(V(edge[Math.min(edge.length-1,i+6)].p,edge[Math.max(0,i-6)].p));
-   const N=[d[1]*step*sgn,0,-d[0]*step*sgn];
-   const at=(off,z)=>[p[0]+N[0]*off,y+z,p[1]+N[2]*off];
-   Object.assign(edge[i],{y,h,at});
-   if(i){
-     const a=edge[i-1];
-     pane(M.glass,a.p,p,a.y-1,y-1,a.y+a.h,y+h,N,0);
-     for(let f=2.8;f<Math.min(a.h,h)-.2;f+=2.8)
-       pane(M.metal,a.p,p,a.y+f,y+f,a.y+f+.08,y+f+.08,N,.09);
-     if(i%4===0)pane(M.metal,p,p.map((x,k)=>x+d[k]*.11),y-.7,y-.7,y+h-.5,y+h-.5,N,.13);
-   }
-   // Girişin kiçik və böyük tağları ortada bir nöqtədə yerə toxunur.
-   let low=h-1.65,depth=2.3;
-   if(s>=first&&s<=lastFold)depth=.6;
-   if(s<back){
-     const wrap=ss((s-turn+8)/12)*(1-ss((s-back+17)/17));
-     const drape=Math.max(-.5,h-1.25)*(1-bell(s,5));
-     low=drape*(1-wrap)+Math.min(h-2,6.1)*wrap;
-     depth=2.8+4.8*wrap+2*bell(u-29,16);
-     if(u>=37&&s<turn+13){
-       const ledge=[];
-       for(let k=0;k<=12;k++){
-         const angle=k*Math.PI/12;
-         ledge.push(at(-.4+3.8*Math.sin(angle)**.42,6.8+1.05*Math.cos(angle)));
-       }
-       sill.push(ledge);
-     }
-   }
-   const row=[];
-   for(let k=0;k<=20;k++){
-     const a=Math.PI*k/20;
-     row.push(at(-.32+(depth+.32)*Math.sin(a)**.58,low+(h-low)*(.5+.5*Math.cos(a))));
-   }
-   lip.push(row);
- }
- skin(lip.filter((_,i)=>edge[i].s<=first));
- skin(lip.filter((_,i)=>edge[i].s>=lastFold));
- skin(sill);
- // Alınlıqları örtüyün ucuna qədər bağlayırıq.
- for(const strip of [lip,sill]){
-   for(const side of [0,strip.length-1]){
-     const row=strip[side],N=U(V(row[0],strip[side===0?1:side-1][0]));
-     const c=chunk(M.white,row[0][0],row[0][2]);
-     const points=row.map(v=>vert(c,v,N,[v[0]/4,v[1]/4]));
-     for(let k=2;k<row.length;k++){tri(c,points[0],points[k-1],points[k]);tris++}
-   }
- }
- // Dörd qıvrım şüşənin qarşısında S şəkilli kəsiklərlə damdan meydana enir.
- for(let fold=0;fold<4;fold++){
-   const stops=[first,first+30,first+61,first+92,lastFold];
-   const pitch=stops[fold+1]-stops[fold],rows=[];
-   for(let i=0;i<=80;i++){
-     const t=i/80,arch=Math.sin(Math.PI*t)**.26,row=[];
-     for(let k=0;k<=48;k++){
-       const f=k/48;
-       // Üfüqi dam, çıxıntı, içəri çəkilmiş bel və meydançaya keçid.
-       const bez=(a,b,c,d,v)=>a*(1-v)**3+3*b*v*(1-v)**2+3*c*v*v*(1-v)+d*v**3;
-       const part=Math.min(2,Math.floor(3*f)),v=f*3-part;
-       const reach=[bez(0,7,13,13,v),bez(13,13,5,5,v),bez(5,5,12,18,v)][part];
-       const level=[bez(1,1,.89,.74,v),bez(.74,.53,.32,.15,v),bez(.15,.03,0,0,v)][part];
-       const shift=6.2*Math.sin(Math.PI*2*f)*ss(f*4);
-       const gap=.047*ss(f*5);
-       const s=stops[fold]+pitch*(gap+(1-2*gap)*t)+shift;
-       let j=1;
-       while(j<edge.length-1&&edge[j].s<s)j++;
-       const a=edge[j-1],b=edge[j],r=(s-a.s)/(b.s-a.s);
-       const off=-.16+arch*reach;
-       const point=e=>{
-         const p=e.at(off,e.h*level);
-         p[1]+=(YR(p[0],p[2])-e.y-.55)*ss((f-.64)/.36);
-         return p;
-       };
-       const x=point(a),z=point(b);
-       row.push(x.map((v,l)=>v+(z[l]-v)*r));
-     }
-     rows.push(row);
-   }
-   skin(rows,true);
- }
- // Küçə fasadının şaquli kəsikləri. Kənarları içəri qatlanan ağ
- // örtüklə şüşə eyni konturdan başlayır. Aşağı tağ ayrıca əyridir.
- const length=Math.hypot(...V(end,PK));
- const along=U(V(end,PK)),out=[along[1],0,-along[0]];
- const path=[end];
- for(let i=idx(end);i!==idx(PK);){i=(i-step+n)%n;path.unshift(o[i])}
- const rows=[],steps=Math.ceil(length/.48);
- for(let i=0;i<=steps;i++){
-   const u=i/steps*length;
-   let j=1;
-   while(j<path.length-1&&Math.hypot(...V(path[j],PK))<u)j++;
-   const a=path[j-1],b=path[j],f=(u-Math.hypot(...V(a,PK)))/Math.hypot(...V(b,a));
-   const pt=a.map((v,k)=>v+(b[k]-v)*f),y=YR(...pt),h=Math.max(.1,high(...pt));
-   const low=Math.min(.65*h,5.4*Math.max(0,1-((u-104)/47)**2)**1.85);
-   const size=Math.min(1,(h-low)/14),depth=size*(5+3*ss((u-90)/60));
-   const at=(d,z)=>[pt[0]+out[0]*d,y+z,pt[1]+out[2]*d];
-   const profile=[];
-   for(let k=0;k<=32;k++){
-     const t=k/32,angle=Math.PI*t;
-     const z=low+(h-low)*(.5+.5*Math.cos(angle));
-     const groove=[17,34,51].reduce((v,x)=>v+bell(u-x-1.6*Math.cos(angle),1.65),0);
-     const d=(depth-3.7*groove)*Math.sin(angle)**.49*(1+.18*Math.cos(angle));
-     profile.push(at(d,z));
-   }
-   rows.push({profile,pt,y,low});
- }
- const last=rows.length-1;
- for(let i=0;i<=last;i++){
-   const {profile,pt,y,low}=rows[i],prev=rows[Math.max(0,i-1)],next=rows[Math.min(last,i+1)];
-   const c=chunk(M.white,...pt);
-   rows[i].normals=[];
-   const edge=profile.map((p,k)=>{
-     const tangent=V(next.profile[k],prev.profile[k]);
-     const down=V(profile[Math.min(32,k+1)],profile[Math.max(0,k-1)]);
-     const normal=k===0?[0,1,0]:k===32?[0,-1,0]:U(X(tangent,down));
-     rows[i].normals.push(normal);
-     return vert(c,p,normal,[i*.12,k*.45]);
-   });
-   if(i){
-     // Panel tikişləri səthin əyriliyini izləyir.
-     const seam=(a,b,na,nb,dir)=>{
-       const m=chunk(M.metal,...pt);
-       const point=(p,N,s)=>vert(m,p.map((v,k)=>v+.022*N[k]+s*dir[k]),N,[s,0]);
-       quad(m,point(a,na,-.016),point(b,nb,-.016),point(b,nb,.016),point(a,na,.016));
-       tris+=2;
-     };
-     for(let k=0;k<32;k++){
-       const v=prev.profile[k],w=prev.profile[k+1];
-       const l=prev.normals[k],r=prev.normals[k+1];
-       if(i%6===0)seam(v,w,l,r,[along[0],0,along[1]]);
-       if(k>0&&k%2===0)seam(v,profile[k],l,rows[i].normals[k],U(V(w,v)));
-       quad(c,vert(c,v,l,[(i-1)*.12,k*.45]),edge[k],edge[k+1],vert(c,w,r,[(i-1)*.12,(k+1)*.45]));
-       tris+=2;
-     }
-     if(low>0||prev.low>0){
-       pane(M.glass,prev.pt,pt,prev.y-1,y-1,prev.y+prev.low+.12,y+low+.12,out,0);
-       for(let z=2.6;z<Math.min(low,prev.low);z+=2.6)
-         pane(M.metal,prev.pt,pt,prev.y+z,y+z,prev.y+z+.09,y+z+.09,out,.08);
-       if(i%4===0)pane(M.metal,pt,pt.map((v,k)=>v+along[k]*.11),y-.5,y-.5,y+low,y+low,out,.1);
-     }
-   }
-   if(i===0||i===last){
-     const sign=i===0?-1:1,N=[along[0]*sign,0,along[1]*sign];
-     for(let k=0;k<32;k++){
-       const p=profile[k],q=profile[k+1];
-       const cap=(v,d)=>vert(c,d?v:[pt[0],v[1],pt[1]],N,[d,v[1]/4]);
-       quad(c,cap(p,0),cap(p,1),cap(q,1),cap(q,0));tris+=2;
-     }
-   }
- }
- return tris};
+// Heydər Əliyev Mərkəzi (Zaha Hadid, 2012), built again from zero. The place and direction come from the OpenStreetMap outline.
+// Heights and curves were read by eye from the published elevations and sections (peak +74.10, second hill +42.20, square -1.50) and from photographs.
+// Local frame in metres: s = along the north-west wall, from the peak (0) to the small arch at the entrance square (173); t = from that wall towards the avenue (0..155); h = above the square.
+// The white skin is one sheet: the body with the peak, the tongue of the entrance wing that rolls up into the great arch, and four waves that run down to the square.
+module.exports = ({ o, YR, M, chunk, vert, quad, tri }) => {
+  const PK = o.reduce((a, b) => a[1] > b[1] ? a : b), far = o.reduce((a, b) => Math.hypot(b[0] - 2270.5, b[1] - 3310.9) < Math.hypot(a[0] - 2270.5, a[1] - 3310.9) ? b : a), DL = Math.hypot(far[0] - PK[0], far[1] - PK[1]);
+  const ds = [(far[0] - PK[0]) / DL, (far[1] - PK[1]) / DL], mid = [o.reduce((s, p) => s + p[0], 0) / o.length, o.reduce((s, p) => s + p[1], 0) / o.length]; let dt = [-ds[1], ds[0]]; if ((mid[0] - PK[0]) * dt[0] + (mid[1] - PK[1]) * dt[1] < 0) dt = dt.map(v => -v);
+  const ys = o.map(p => YR(...p)).sort((a, b) => a - b), Y0 = ys[ys.length >> 1], W = (s, t, h) => [PK[0] + ds[0] * s + dt[0] * t, Y0 + h, PK[1] + ds[1] * s + dt[1] * t], L = p => { const x = p[0] - PK[0], z = p[2] - PK[1]; return [x * ds[0] + z * ds[1], x * dt[0] + z * dt[1], p[1] - Y0]; };
+  // ---------- small tools
+  const sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+  // cubic spline through the points; flat: starts level. Outside the points it stays constant
+  const spl = (P, flat) => { const n = P.length, x = P.map(p => p[0]), y = P.map(p => p[1]), m = Array(n).fill(0), u = Array(n).fill(0); if (flat) { const h = x[1] - x[0]; m[0] = -.5; u[0] = 3 / h * ((y[1] - y[0]) / h); } for (let i = 1; i < n - 1; i++) { const g = (x[i] - x[i - 1]) / (x[i + 1] - x[i - 1]), p = g * m[i - 1] + 2; m[i] = (g - 1) / p; u[i] = (6 * ((y[i + 1] - y[i]) / (x[i + 1] - x[i]) - (y[i] - y[i - 1]) / (x[i] - x[i - 1])) / (x[i + 1] - x[i - 1]) - g * u[i - 1]) / p; } m[n - 1] = 0; for (let i = n - 2; i >= 0; i--) m[i] = m[i] * m[i + 1] + u[i]; return v => { v = cl(v, x[0], x[n - 1]); let i = 0; while (i < n - 2 && x[i + 1] < v) i++; const h = x[i + 1] - x[i], a = (x[i + 1] - v) / h, b = 1 - a; return a * y[i] + b * y[i + 1] + ((a ** 3 - a) * m[i] + (b ** 3 - b) * m[i + 1]) * h * h / 6; }; };
+  // smooth between the points without waves of its own
+  const soft = P => { const n = P.length, x = P.map(p => p[0]), y = P.map(p => p[1]), d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((y[i + 1] - y[i]) / (x[i + 1] - x[i])); for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])); return v => { v = cl(v, x[0], x[n - 1]); let i = 0; while (i < n - 2 && x[i + 1] < v) i++; const h = x[i + 1] - x[i], k = (v - x[i]) / h, a = k * k, b = a * k; return y[i] * (2 * b - 3 * a + 1) + m[i] * h * (b - 2 * a + k) + y[i + 1] * (3 * a - 2 * b) + m[i + 1] * h * (b - a); }; };
+  // a curve through points in space, n + 1 even steps
+  const curve = (P, n) => { const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.max(1e-3, Math.hypot(...sub(P[i], P[i - 1])))); const f = P[0].map((_, k) => spl(P.map((p, i) => [d[i], p[k]]))), F = Array(401).fill(0).map((_, i) => f.map(g => g(d.at(-1) * i / 400))), l = [0]; for (let i = 1; i <= 400; i++) l.push(l[i - 1] + Math.hypot(...sub(F[i], F[i - 1]))); const out = []; for (let i = 0, j = 0; i <= n; i++) { const g = l[400] * i / n; while (j < 399 && l[j + 1] < g) j++; out.push(mix(F[j], F[j + 1], cl((g - l[j]) / (l[j + 1] - l[j] || 1)))); } return out; };
+  // ---------- the skin: patches are collected first, the normals are shared over the joints
+  const POOL = []; let count = 0;
+  // G rows of world points; hint = the side that is seen; cell = size of the drawing of the panels in metres
+  function patch(G, hint, m = M.hacSkin, cell = [12, 6], skip) { const J = G.length, I = G[0].length, U = [0], V = [0]; for (let j = 1; j < J; j++) { let l = 0; for (let i = 0; i < I; i += 4) l += Math.hypot(...sub(G[j][i], G[j - 1][i])); U.push(U[j - 1] + l / Math.ceil(I / 4)); } for (let i = 1; i < I; i++) { let l = 0, n = 0; for (let j = 0; j < J; j += 4) { l += Math.hypot(...sub(G[j][i], G[j][i - 1])); n++; } V.push(V[i - 1] + l / n); }
+    let sg = 0; const face = (a, b, c) => cross(sub(b, a), sub(c, a)); for (let j = 1; j < J; j++) for (let i = 1; i < I; i++) sg += dot(face(G[j - 1][i - 1], G[j - 1][i], G[j][i]), typeof hint === 'function' ? hint(G[j][i]) : hint); sg = sg < 0 ? -1 : 1;
+    for (let j = 1; j < J; j++) for (let i = 1; i < I; i++) { if (skip && skip(j, i)) continue; const q = [[j - 1, i - 1], [j - 1, i], [j, i], [j, i - 1]].map(([a, b]) => ({ p: G[a][b], u: [U[a] / cell[0], V[b] / cell[1]] })); for (const t of [[0, 1, 2], [0, 2, 3]]) { const v = t.map(k => q[k]), n = face(...v.map(k => k.p)).map(k => k * sg); if (Math.hypot(...n) < 1e-5) continue; POOL.push({ v, n: unit(n), w: Math.hypot(...n), m }); } } return G; }
+  function flush() { const at = new Map(), key = p => p.map(v => Math.round(v * 200)).join(); for (const f of POOL) for (const q of f.v) { const k = q.k = key(q.p); let l = at.get(k); if (!l) at.set(k, l = []); l.push(f); } const seen = new Map(); for (const f of POOL) { const c = chunk(f.m, (f.v[0].p[0] + f.v[1].p[0] + f.v[2].p[0]) / 3, (f.v[0].p[2] + f.v[1].p[2] + f.v[2].p[2]) / 3); let S = seen.get(c); if (!S) seen.set(c, S = new Map()); const id = f.v.map(q => { let n = [0, 0, 0]; for (const g of at.get(q.k)) if (dot(g.n, f.n) > .6) n = add(n, g.n, g.w); n = unit(n); const k = q.k + '|' + n.map(v => Math.round(v * 60)).join() + '|' + q.u.map(v => Math.round(v * 500)).join(); let i = S.get(k); if (i === undefined) S.set(k, i = vert(c, q.p, n, q.u)); return i; }); tri(c, ...id); count++; } }
+  const normal = (G, j, i) => { const J = G.length - 1, I = G[0].length - 1; return unit(cross(sub(G[Math.min(J, j + 1)][i], G[Math.max(0, j - 1)][i]), sub(G[j][Math.min(I, i + 1)], G[j][Math.max(0, i - 1)]))); };
+  // round edge of the skin: from the edge P it turns inwards round radius r, then runs back under the skin for `deep`. Returns the ends (there the glass begins)
+  function rim(E, deep, r = .75, cap) { const G = E.map(e => { const N = unit(e.n), O = unit(add(e.e, N, -dot(e.e, N))), R = (e.r ?? 1) * r, row = []; for (let k = 0; k <= 7; k++) { const f = Math.PI * k / 7; row.push(add(add(e.p, O, R * Math.sin(f)), N, -R * (1 - Math.cos(f)))); } const D = e.deep ?? deep; row.push(add(row[7], O, -D * .5), add(row[7], O, -D)); return row; }); for (let j = 1; j < G.length; j++) patch([G[j - 1], G[j]], unit(add(E[j].e, unit(E[j].n), -dot(E[j].e, unit(E[j].n))))); return G.map(g => g.at(-1)); }
+  // ---------- heights of the upper side, read from the drawings: s: [t, h] ...
+  const ROWS = [
+    [0, [[8, 75.4], [12, 72.6], [16, 65.8], [20, 57.8], [24, 50.3], [28.5, 44.2], [34, 39.2], [40, 35.8], [50, 32.5], [70, 30.6], [95, 29.2], [110, 28.6]]],
+    [5, [[8, 75.5], [12, 72.9], [16, 66], [20, 58], [24, 50.5], [28.5, 44.4], [34, 39.4], [40, 36], [50, 32.6], [70, 30.6], [95, 29.3], [110, 28.8]]],
+    [11.5, [[8, 72.7], [12, 70], [16, 63.6], [20, 56], [24, 49.2], [28.5, 43.6], [34, 38.8], [40, 35.6], [50, 32.3], [70, 30.5], [95, 29.4], [110, 28.9]]],
+    [19, [[8, 67.4], [12, 64.9], [16, 59.3], [20, 52.6], [24, 46.8], [28.5, 42], [34, 37.7], [40, 34.8], [50, 31.9], [70, 30.4], [95, 29.5], [110, 29]]],
+    [28, [[8, 58.2], [12, 56.1], [16, 51.6], [20, 46.4], [24, 42], [28.5, 38.2], [34, 35], [40, 32.8], [50, 30.8], [70, 30], [95, 29.5], [110, 28.8]]],
+    [37, [[8, 48.9], [12, 47.2], [16, 43.8], [20, 40], [24, 36.7], [28.5, 34], [34, 31.9], [40, 30.6], [50, 29.6], [70, 29.3], [95, 29], [110, 28.2]]],
+    [47, [[8, 41.2], [12, 39.8], [16, 37], [20, 34.1], [24, 31.7], [28.5, 29.9], [34, 28.6], [40, 28], [50, 27.6], [70, 27.8], [95, 27.7], [110, 27]]],
+    [56, [[8, 35], [12, 34], [16, 31.9], [20, 29.7], [24, 28], [28.5, 26.8], [34, 26], [40, 25.8], [50, 25.8], [70, 26.2], [95, 26], [110, 25]]],
+    [68, [[8, 28], [12, 27.3], [16, 26], [20, 24.8], [24, 23.9], [28.5, 23.4], [34, 23.1], [40, 23.1], [50, 23.3], [70, 23.8], [95, 23.4], [110, 22]]],
+    [81, [[8, 22.6], [12, 22.2], [16, 21.6], [20, 21.1], [24, 20.8], [28.5, 20.6], [34, 20.5], [40, 20.5], [50, 20.7], [70, 20.8], [95, 20], [110, 19]]],
+    [94, [[8, 19.4], [12, 19.2], [16, 19], [20, 18.9], [24, 18.9], [28.5, 19], [34, 19.1], [40, 19.4], [48, 20.1], [60, 19], [70, 18.6], [95, 17.6], [110, 17]]],
+    [102, [[8, 18.8], [12, 18.6], [16, 18.4], [20, 18.3], [25, 18.2], [32, 18.1], [40, 19.1], [44, 21], [49, 22.3], [54, 20.8], [60, 18.4], [70, 17.6], [95, 16.8], [110, 16]]],
+    [111, [[8, 18.7], [12, 18.4], [16, 18.1], [20, 17.8], [26, 17.4], [32, 17], [40, 17.7], [45, 22], [49, 25.6], [53, 27], [59, 27], [110, 27]]],
+    [121, [[8, 19], [12, 18.7], [16, 18.2], [20, 17.7], [26, 16.9], [32, 16.2], [40, 17], [46, 22.4], [51, 28.6], [54, 31.2], [57, 32.2], [63, 32.2], [110, 32.2]]],
+    [135, [[8, 20.2], [12, 19.7], [16, 18.8], [20, 17.3], [25, 15], [30, 13.2], [35, 12.4], [40, 13.6], [46, 19], [52, 28.8], [56, 35], [59, 38], [62, 39], [68, 39], [110, 39]]],
+    [150, [[8, 21.4], [12, 20.7], [16, 19.1], [20, 16.4], [25, 12], [30, 8.2], [35, 6.2], [40, 7.2], [46, 13.6], [52, 24.6], [57, 34.6], [61, 40.9], [64, 43.3], [67, 44], [73, 44], [110, 44]]],
+    [160, [[8, 21], [12, 20.2], [16, 17.9], [20, 14.4], [25, 9.2], [30, 4.8], [35, 2.4], [40, 3], [46, 9.2], [52, 20.6], [57, 31], [61.5, 38.6], [65.5, 42.1], [69, 43], [75, 43], [110, 43]]],
+    [172, [[8, 18.9], [12, 18.2], [16, 15.7], [20, 11.8], [25, 6.6], [30, 2.4], [35, .55], [40, .7], [46.6, 6.6], [51, 14.4], [55, 22.2], [59, 29.6], [63, 36], [66.5, 39.7], [70, 41], [76, 41], [110, 41]]],
+    [182, [[8, 17], [12, 16.2], [16, 13.6], [20, 10], [25, 5.4], [30, 1.8], [35, .4], [40, .6], [46.6, 6.2], [51, 14], [55, 21.8], [59, 29.2], [63, 35.5], [66.5, 39.2], [70, 40.5], [76, 40.5], [110, 40.5]]]
+  ].map(([s, l]) => [s, spl(l, true)]);
+  const Hs = new Map(), H = (s, t) => { const k = Math.round(t * 1000); let f = Hs.get(k); if (!f) { if (Hs.size > 4000) Hs.clear(); Hs.set(k, f = spl(ROWS.map(([a, g]) => [a, g(t)]))); } return f(s); }, RIDGE = 8;
+  // the north-west wall: a rounded shoulder under the ridge, then straight down; near the small arch the foot rolls inwards
+  const bend = soft([[0, 17.5], [20, 15], [37, 12.5], [56, 10.5], [100, 8.6], [172, 9.6]]), GL = soft([[60, 0], [67, 0], [81, 4.6], [95, 6.6], [108, 6.9], [116, 6.3], [128, 4.8], [138, 2.6], [151, .8], [160, 0], [180, 0]]), SLOT = [18.9, 37.2, 56], NW = 26;
+  const saw = s => { const i = SLOT.findIndex(q => s <= q + 1e-6), a = i < 0 ? 56 : i ? SLOT[i - 1] : 0, b = i < 0 ? 78 : SLOT[i]; return 1.3 * (i < 0 ? 1 - ss(a, b, s) - 1 : (s - a) / (b - a)); };
+  const wallNW = (s, k) => { const R = H(s, RIDGE), B = bend(s), low = GL(s), f = k / NW; if (k <= 13) { const a = k / 13 * Math.PI / 2; return [RIDGE * (1 - Math.sin(a) ** .92), R - B * (1 - Math.cos(a))]; } const g = (k - 13) / 13, h = lerp(R - B, low - .7 * (1 - ss(0, .7, low)), g), c = ss(140, 170, s), z = cl((8.5 - h) / 8.5); return [c * 3.6 * (1 - Math.sqrt(1 - z * z * .96)), h]; };
+  // ---------- the lines of the waves (s, t, h), from the roof to the tip on the square
+  const NV = 46, T0 = soft([[0, 95], [31, 100], [52, 90], [74, 78], [88, 77], [96, 81], [100, 86]]), start = s => [s, T0(s), H(s, T0(s))];
+  const FOLD = [null, null,
+    [start(74), [75, 98.5, 21.4], [77, 112, 18.7], [79.5, 120.6, 15.8], [82, 124.4, 12.6], [84.5, 124.5, 9], [87.5, 123, 5.3], [90.5, 122.7, 2.4], [94, 124.4, .8], [99, 127, .3], [106, 130, .14]],
+    [start(52), [52, 109.7, 25], [51.7, 124.8, 22.3], [52, 134, 18.3], [53, 139.6, 13.4], [55, 140, 9.5], [57.5, 137.4, 5.3], [60.5, 137, 2.2], [64, 139.2, .75], [67, 141, .3], [71, 143.4, .14]],
+    [start(31), [31, 126.9, 26.4], [30, 141.6, 23.2], [29.5, 149, 19], [29.6, 151.6, 14], [31, 148.8, 9.2], [33, 145, 5.3], [35, 143.6, 2.5], [37.5, 145.2, .8], [40, 147.4, .3], [43.5, 150, .14]],
+    [start(0), [0, 103, 28.3], [2.6, 116.5, 25.6], [7, 130, 22], [12, 140.4, 17], [15.5, 144.6, 12], [17.8, 142.8, 8.2], [19.2, 139.4, 5], [20.6, 138.2, 2.5], [23, 140, .9], [27, 143.4, .14]]].map(f => f && curve(f, NV));
+  // how far the wave behind stays back from the edge of the next one: nothing on the roof, 3.6 m at the glass
+  const gap = v => ss(.36, .62, v), behind = k => { const F = FOLD[k], low = F.reduce((b, p, i) => p[2] > 2.4 ? i : b, 0); return F.map((p, i) => { const g = gap(i / NV); return [Math.min(p[0], F[low][0]) - 4.2 * g, p[1] - 3.7 * g - 1.5 * ss(low / NV, 1, i / NV), p[2] - .5 * g * (p[2] > 1 ? 1 : 0)]; }); };
+  // ---------- rows shared by the wall, the roof and the waves
+  const cuts = [0, 18.9, 31, 37.2, 52, 56, 74, 100], S = [0]; for (let i = 1; i < cuts.length; i++) { const n = Math.max(2, Math.round((cuts[i] - cuts[i - 1]) / 1.25)); for (let k = 1; k <= n; k++) S.push(lerp(cuts[i - 1], cuts[i], k / n)); } const row = v => S.findIndex(s => Math.abs(s - v) < 1e-6);
+  const up = [0, 1, 0], wd = (a, b, h = 0) => [ds[0] * a + dt[0] * b, h, ds[1] * a + dt[1] * b];
+  const NT = 66, roof = S.map(s => { const T = T0(s); return Array(NT + 1).fill(0).map((_, i) => { const u = i / NT, t = lerp(RIDGE, T, u * .72 + .28 * u * u); return W(s, t, H(s, t)); }); }); patch(roof, up);
+  // the wall under the peak: three upright slits that close towards the ridge
+  const ends = [0, ...SLOT, 100], slit = k => 1.15 * ss(3, 15, k), fins = []; for (let p = 0; p + 1 < ends.length; p++) { const a = row(ends[p]), b = row(ends[p + 1]), G = []; for (let j = a; j <= b; j++) { const f = (j - a) / (b - a), r = []; for (let k = 0; k <= NW; k++) { const s = lerp(ends[p] + (p ? slit(k) : 0), ends[p + 1] - (p + 2 < ends.length ? slit(k) : 0), f), q = wallNW(s, k), w = ss(4, 14, k), z = p < 3 ? 1.5 * f : 1.5 * (1 - ss(0, .55, f)) * 0; r.push(W(s, q[0] + z * w, q[1])); } G.push(r); } patch(G, wd(0, -1, .3)); fins.push(G); }
+  const strip = (m, A, B, hint) => patch([A, B], hint, m, [4, 4]);
+  for (let p = 0; p < 3; p++) for (const [G, j, d] of [[fins[p], fins[p].length - 1, 1], [fins[p + 1], 0, -1]]) { const E = []; for (let k = 3; k <= NW; k++) { let n = normal(G, j, k); if (dot(n, wd(0, -1, .5)) < 0) n = n.map(v => -v); E.push({ p: G[j][k], n, e: wd(d, 0), r: Math.max(.12, slit(k) / 1.15) }); } const Q = rim(E, 1.7, .55); if (d === 1) fins[p].q = Q; else { strip(M.skinBlue, fins[p].q.map((v, k) => k > 2 ? add(v, wd(0, .1)) : v), Q.map((v, k) => k > 2 ? add(v, wd(0, .1)) : v), wd(0, -1)); } }
+  // ---------- the entrance wing
+  const h1 = soft([[96, 24.5], [100, 25], [108, 27], [116, 29.6], [122, 32.4], [126, 35.6], [127.6, 38.2], [190, 38.2]]), h2 = soft([[96, 40], [100, 40], [110, 40.6], [120, 41], [125, 40.2], [127.6, 38.2], [190, 38.2]]), TC = soft([[96, 47.6], [102, 49.2], [111, 53], [121, 57], [135, 62], [150, 67], [160, 69], [172, 70], [182, 70]]), TS = soft([[96, 57.5], [102, 61], [111, 66], [121, 70.5], [135, 75.6], [150, 79], [160, 80.3], [182, 80.3]]), LIP = 6.5;
+  const front = soft([[0, 173.4], [8, 172.2], [15, 172.8], [25, 173.6], [31, 174], [41, 174], [46, 173.3], [50, 171.5], [60, 166.5], [70, 161.5], [81, 156]]);
+  const SEW = 30, wallSE = s => { const a = TC(s), b = TS(s), w = b - a, h = H(s, a), D = h - LIP; return curve([[a, h], [a + .24 * w, h - .012 * D], [a + .45 * w, h - .045 * D], [a + .71 * w, h - .13 * D], [a + .9 * w, h - .28 * D], [b, h - .55 * D], [b, h - .78 * D], [b - 1, LIP + Math.min(2, .1 * D)], [b - 2.7, LIP], [b - 5, LIP]], SEW); }, SEc = new Map(), seAt = s => { const k = Math.round(s * 500); let v = SEc.get(k); if (!v) SEc.set(k, v = wallSE(s)); return v; };
+  const NA = 20, NB = 34, cols = []; for (let k = NW; k > 0; k--) cols.push(s => wallNW(s, k)); for (let i = 0; i <= NA; i++) cols.push(s => { const t = lerp(RIDGE, h1(s), i / NA); return [t, H(s, t)]; }); const iN = cols.length - 1; for (let i = 0; i <= NB; i++) cols.push(s => { const t = lerp(h2(s), TC(s), i / NB); return [t, H(s, t)]; }); const iC = cols.length - 1; for (let k = 1; k <= SEW; k++) cols.push(s => seAt(s)[k]);
+  const NR = 62, S0 = 98.8, ends2 = cols.map(f => { let s = 170; for (let k = 0; k < 30; k++) s = lerp(s, front(f(s)[0]), .7); return s; }), under = (s, i) => i > iC ? 0 : -.05 * (1 - ss(99.4, 101, s));
+  const wing = Array(NR + 1).fill(0).map((_, j) => cols.map((f, i) => { const s = lerp(S0, ends2[i], j / NR), q = f(s); return W(s, q[0], q[1] + under(s, i)); })), axis = p => { const [s, t, h] = L(p); return t < 14 ? wd(0, t - 14, 6) : t > 60 ? wd(0, t - 58, h - 20) : up; }; patch(wing, axis, undefined, undefined, (j, i) => i === iN + 1);
+  // its side wall goes on a little under the roof of the body
+  patch([94, 95.6, 97.2, S0].map(s => seAt(s).map((q, k) => W(s, q[0], q[1] - .35 * (1 - ss(6, 14, k)) - .05))), wd(0, 1, .1));
+  // the front edge with its deep lining
+  const fromF = cols.findIndex((f, i) => L(wing[NR][i])[2] > .35), FR = cols.map((_, i) => i).slice(fromF).map(i => { let n = normal(wing, NR, i); if (dot(n, axis(wing[NR][i])) < 0) n = n.map(v => -v); return { p: wing[NR][i], n, e: sub(wing[NR][i], wing[NR - 1][i]), r: cl(L(wing[NR][i])[2] / 1.6, .4, 1), deep: 3.1 }; }), FQ = rim(FR, 3.1, .8).map(L);
+  // ---------- the waves
+  const T1 = soft([[100, 86], [101.6, 91], [104.5, 95.5], [109, 99.2], [115, 101.2], [121, 101.8], [130, 101.2], [139, 100.6], [148, 102]]), A1 = soft([[100, H(100, 86)], [104.5, 16.4], [109, 14.9], [115, 12.9], [121, 10.5], [130, 7], [139, 3.6], [148, .1]]), B1 = soft([[74, 124], [84, 120.6], [95, 116.6], [106, 111.6], [115, 107.2], [121, 105], [128, 103.4], [139, 102.4], [148, 102.3]]);
+  const back2 = behind(2), N1 = 44, sweep = back2.map(p => (p[0] - back2[0][0]) / (back2.at(-1)[0] - back2[0][0])), tops = [...Array(30).fill(0).map((_, k) => lerp(148, 100, k / 30)), ...S.filter(s => s >= 74 - 1e-6).reverse()];
+  const wave1 = tops.map(s0 => { const a = (148 - s0) / 74, sb = lerp(148, back2.at(-1)[0], a), [tA, hA] = s0 >= 100 ? [T1(s0), A1(s0)] : [T0(s0), H(s0, T0(s0))], b = s0 >= 100 ? B1(s0) : lerp(B1(s0), 120.6, ss(100, 74, s0)), g = Math.max(.02, hA / 20), hb = Math.min(12.6, .6 * hA), w = b - tA, prof = [[tA, hA]]; for (const q of [.3, .6, .85]) prof.push([tA + w * Math.sin(q * Math.PI / 2), hb + (hA - hb) * Math.cos(q * Math.PI / 2)]); const F = 9 * ss(86, 116, s0) * (1 - .55 * ss(124, 148, s0)), y = 1 - F / 9; prof.push([b + .02 * F, hb], [b - .1 * g * y + .1 * F, .42 * hA], [b - 1.5 * g * y + .24 * F, .24 * hA], [b - 1.6 * g * y + .43 * F, .11 * hA], [b + .4 * g * y + .68 * F, .035 * hA], [b + 3 * g * y + .2 + F, Math.min(.12, hA)]); /* near the tip the wave runs out flat into the square */ const c = curve(prof, NV), z = ss(.62, 1, a); return c.map((p, i) => { const q = [lerp(s0, sb, i / NV), p[0], p[1]]; return i ? mix(q, back2[i], z) : q; }); });
+  const foot = r => [...r, [r.at(-1)[0], r.at(-1)[1] + .06, -.7]], world = G => G.map(r => foot(r).map(p => W(...p))), side = p => { const [s, t, h] = L(p); return wd(0, 1, .5); }; const waves = [null, world(wave1)]; patch(waves[1], side);
+  for (let k = 2; k <= 4; k++) { const A = FOLD[k], B = k < 4 ? behind(k + 1) : FOLD[5], sa = [74, 52, 31][k - 2], sb = [52, 31, 0][k - 2], rows = S.filter(s => s <= sa + 1e-6 && s >= sb - 1e-6).reverse(); waves[k] = world(rows.map(s => { const a = (sa - s) / (sa - sb), T = start(s), f = Math.sin(Math.PI * a) * (k === 4 ? 4.2 : 1.1); return A.map((p, i) => { const v = i / NV, q = mix(p, B[i], a), c = (1 - v) ** 3, m = mix(A[0], B[0], a); return [q[0] + (T[0] - m[0]) * c, q[1] + (T[1] - m[1]) * c + f * ss(.12, .6, v), q[2] + (T[2] - m[2]) * c]; }); })); patch(waves[k], side); }
+  // edges of the waves, and the glass in the openings behind them
+  const edgeOf = (G, j, d, from = 0, r = 1) => { const E = [], j2 = j ? j - 1 : 1; for (let i = from; i <= NV; i++) { let n = normal(G, j, i); if (dot(n, i < NV * .3 ? up : wd(0, 1, .4)) < 0) n = n.map(v => -v); E.push({ p: G[j][i], n, e: sub(G[j][i], G[j2][i]), r: r * cl(.08 + L(G[j][i])[2] / 4, .12, 1) * (from ? ss(from, from + 9, i) * .96 + .04 : 1) }); } return E; };
+  for (let k = 2; k <= 4; k++) { const from = Math.floor(NV * .33), Q = rim(edgeOf(waves[k], 0, 1, from), 2.6, .6), P = waves[k - 1].at(-1).slice(from, NV + 1), cut = Q.map((q, i) => i).filter(i => i > 3); strip(M.skinBlue, cut.map(i => Q[i]), cut.map(i => P[i]), wd(1, .6)); for (const f of [.25, .5, .75]) { const a = cut.map(i => add(mix(Q[i], P[i], f), wd(.12, .05))); strip(M.sash, a.map(p => add(p, wd(.05, -.05))), a.map(p => add(p, wd(-.05, .05))), wd(1, .6)); } for (let h = 2.4; h < 15; h += 2.6) { const i = cut.reduce((b, c) => Math.abs(L(Q[c])[2] - h) < Math.abs(L(Q[b])[2] - h) ? c : b, cut[0]); strip(M.sash, [Q[i], P[i]].map(p => add(p, wd(.12, .05, .05))), [Q[i], P[i]].map(p => add(p, wd(.12, .05, -.05))), wd(1, .6)); } }
+  // ---------- glass walls: P = upper ends [s, t, h], down to `low`; bars every `wide` metres, cross bars staggered as on the building
+  function curtain(P, low, out, wide = 2.2, high = 3.2, stagger = true) { const lo = typeof low === 'function' ? low : () => low, at = [0]; for (let i = 1; i < P.length; i++) at.push(at[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const LEN = at.at(-1), get = d => { let i = 0; while (i < P.length - 2 && at[i + 1] < d) i++; return mix(P[i], P[i + 1], cl((d - at[i]) / (at[i + 1] - at[i] || 1))); }, n = Math.max(1, Math.round(LEN / wide)), O = out; let bay = 0;
+    const pane = (m, a, b, a0, b0, a1, b1, off, ua = 0, ub = .4) => { if (a1 - a0 < .02 && b1 - b0 < .02) return; const p = (q, h) => add(W(q[0], q[1], h), O, off), A = p(a, a0), c = chunk(m, A[0], A[2]), v = (q, h, u) => vert(c, p(q, h), O, [u, h / high / 2]); quad(c, v(a, a0, ua), v(b, b0, ub), v(b, b1, ub), v(a, a1, ua)); count += 2; };
+    for (let i = 0; i < n; i++) { const parts = Math.max(1, Math.round(LEN / n / .7)); for (let k = 0; k < parts; k++) { const a = get(LEN * (i + k / parts) / n), b = get(LEN * (i + (k + 1) / parts) / n); pane(M.skinBlue, a, b, lo(a[1]), lo(b[1]), Math.max(lo(a[1]), a[2]), Math.max(lo(b[1]), b[2]), 0, (i + k / parts) / 4, (i + (k + 1) / parts) / 4); } const a = get(LEN * i / n), b = get(LEN * (i + 1) / n), e = get(LEN * i / n + .09), l0 = Math.max(lo(a[1]), lo(b[1])), top = Math.min(a[2], b[2]); pane(M.sash, a, e, lo(a[1]), lo(a[1]), a[2] - .05, a[2] - .05, .1); if (stagger) for (let h = Math.ceil((l0 + .3) / high) * high + (i % 2 ? high / 4 : 0); h < top - .05; h += high) pane(M.sash, a, b, h, h, h + .1, h + .1, .09); bay++; } return bay; }
+  // the great glass of the north-east side
+  { const E = []; const push = (G, j, i, hint, r) => { let n = normal(G, j, i); if (dot(n, hint) < 0) n = n.map(v => -v); E.push({ p: G[j][i], n, e: wd(-1, 0), r }); }; for (let k = NW; k > 0; k--) push(fins[0], 0, k, wd(0, -1, .5)); for (let i = 0; i < NT; i++) push(roof, 0, i, i < 8 ? add(up, wd(0, -.1)) : up); const last = waves[4], j = last.length - 1; for (let i = 0; i <= NV; i++) { let n = normal(last, j, i); if (dot(n, i < NV * .3 ? up : wd(0, 1, .3)) < 0) n = n.map(v => -v); E.push({ p: last[j][i], n, e: mix(wd(-1, 0), sub(last[j][i], last[j - 1][i]), ss(0, .5, i / NV) * .6), r: cl(.1 + L(last[j][i])[2] / 5, .15, 1) }); }
+    const Q = rim(E, 1.6, 1.15).map(L), topmost = [], hi = Q.reduce((b, q, i) => q[1] > Q[b][1] ? i : b, 0); for (let i = 0; i <= hi; i++) if (Q[i][1] > (topmost.at(-1)?.[1] ?? 2.2) + .03) topmost.push([Q[i][0], Q[i][1], Q[i][2]]); const lowSide = Q.slice(hi).filter(q => q[2] > .4), waist = lowSide.reduce((b, q) => q[1] < b ? q[1] : b, 1e9), lowAt = t => { if (t <= waist + .05) return -.6; let h = -.6; for (let i = 1; i < lowSide.length; i++) { const a = lowSide[i - 1], b = lowSide[i]; if (a[1] >= t && b[1] <= t && a[1] > b[1]) { h = lerp(b[2], a[2], (t - b[1]) / (a[1] - b[1])); break; } } return h; }; const sw = lowSide.reduce((b, q) => q[1] < b[1] ? q : b)[0] + .6, inner = topmost.map(q => [Math.max(q[0], lerp(q[0], sw, ss(104, waist, q[1]))), Math.min(q[1], waist + .1), q[2]]).filter((q, i, l) => !i || q[1] > l[i - 1][1] + .02); curtain(inner, -.6, wd(-1, 0), 2.1, 3.1, false); patch([topmost.map(q => W(...q)), topmost.map(q => W(Math.max(q[0], lerp(q[0], sw, ss(104, waist, q[1]))), Math.min(q[1], waist + .1), q[2] + (q[1] > waist ? (q[1] - waist) * .6 : 0)))], [0, -1, 0]); }
+  // glass along the north-west foot, under the lifted skin
+  { const E = []; for (let s = 68.5; s <= 157; s += 1.6) { const q = wallNW(s, NW), a = wallNW(s, NW - 1); E.push({ p: W(s, q[0], q[1]), n: wd(0, -1), e: wd(0, 0, -1), r: cl(GL(s) / 1.6, .1, 1), deep: .4 }); } const G = E.map(e => { const [s, t, h] = L(e.p), r = .6 * e.r; return [[t, h], [t + .25 * r, h - .7 * r], [t + r, h - r], [t + 2.6, h - r]].map(q => W(s, ...q)); }); patch(G, wd(0, -.4, -1)); curtain(G.map(r => L(r[3])).filter(q => q[2] > .5), -.6, wd(0, -1), 2.4, 3.2, false); }
+  // the courtyard: edge of the roof and of the first wave, glass behind
+  { const E = [], J = roof.length - 1; for (let i = 0; i <= NT; i++) { const q = L(roof[J][i]); if (q[1] < 57) continue; E.push({ p: roof[J][i], n: up, e: wd(1, 0) }); } const G = waves[1]; for (let j = 29; j >= 0; j--) { let n = normal(G, j, 0); if (n[1] < 0) n = n.map(v => -v); const h = L(G[j][0])[2]; E.push({ p: G[j][0], n: unit(add(n, up, .4)), e: wd(ss(20, 30, j) * 1.1, -1), r: cl(h / 5, .05, 1), deep: 2.6 * cl(h / 9, .1, 1) }); } const Q = rim(E, 2.6, .8).map(L), P = Q.filter(q => q[2] > 1.2 && q[0] < 113); curtain([[97.2, 50, 13], ...P], -.6, wd(1, -.25), 2.4, 3.2); }
+  // the light well between the wing and the body
+  { const E = [], put = (p, n, e) => E.push({ p, n: n[1] < 0 ? n.map(v => -v) : n, e }); const J = roof.length - 1, jr = wing.map((_, j) => j).filter(j => { const s = L(wing[j][iN])[0]; return s > 100.4 && h2(s) - h1(s) > .25; }); const ring = [...jr.map(j => [j, iN]), ...jr.slice().reverse().map(j => [j, iN + 1])]; for (const [j, i] of ring) { const a = wing[j][i], b = wing[j][i === iN ? i - 1 : i + 1]; put(a, normal(wing, j, i), sub(a, b)); } for (let i = 0; i <= NT; i++) { const t = L(roof[J][i])[1]; if (t < h2(100.4) && t > h1(100.4)) E.push({ p: roof[J][i], n: up, e: wd(1, 0), late: t }); } const head = E.filter(e => e.late === undefined), tail = E.filter(e => e.late !== undefined).sort((a, b) => b.late - a.late), all = [...head, ...tail, head[0]], Q = rim(all, .5, .6).map(L), c = [Q.reduce((s, q) => s + q[0], 0) / Q.length, Q.reduce((s, q) => s + q[1], 0) / Q.length], floor = 7; for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .02) continue; const m = [(a[0] + b[0]) / 2 - c[0], (a[1] + b[1]) / 2 - c[1]], n = unit(wd(-(b[1] - a[1]), b[0] - a[0])), N = dot(n, wd(...m)) > 0 ? n.map(v => -v) : n, k = chunk(M.glass, ...[0, 2].map(x => W(a[0], a[1], 0)[x])), v = (q, h, u) => vert(k, W(q[0], q[1], h), N, [u, h / 4]); quad(k, v(a, floor, 0), v(b, floor, .4), v(b, b[2], .4), v(a, a[2], 0)); const f = chunk(M.hacWhite, ...[0, 2].map(x => W(a[0], a[1], 0)[x])), w = q => vert(f, W(q[0], q[1], floor), up, [q[0] / 6, q[1] / 6]); tri(f, w(a), w(b), w(c)); count += 3; } }
+  // the great arch and the small arch: glass set back behind the lining, the white sill between the floors, the ground floor under it
+  { const small = FQ.filter((q, i) => i + fromF < iC && q[1] > 2.2 && q[1] < 31 && q[2] > .5), mono = l => l.filter((q, i) => !i || q[1] > Math.max(...l.slice(0, i).map(a => a[1])) + .02); curtain(mono(small), -.6, wd(1, 0), 2, 3); const big = mono(FQ.filter((q, i) => i + fromF > iN && q[1] > 41 && q[2] > .5 && i + fromF < iC + SEW * .62)), O = unit(wd(1, .5)), sill = 8.7; curtain(big, t => { const q = big.reduce((a, b) => Math.abs(b[1] - t) < Math.abs(a[1] - t) ? b : a); return q[2] < sill + .3 ? -.6 : sill; }, O, 2, 3.4);
+    const G = []; for (let t = 48.4; t <= 76.2; t += .8) { const s = front(t), top = (a, b, h) => t > 58 ? h : Math.min(h, H(a, b) - 1.5); G.push([[-3.6, 8.75], [-1, 8.75], [-.35, 8.45], [0, 7.65], [-.35, 6.8], [-1, 6.5], [-5, 6.5]].map(([d, h]) => W(s + d * .894, t + d * .447, top(s + d * .894, t + d * .447, h)))); } patch(G, p => add(O, up, (L(p)[2] - 7.6) * .6));
+    const path = []; for (let t = 47; t < 73; t += 1) { const h = Math.min(6.55, H(front(t) - 4, t - 2) - 1.5); if (h > .3) path.push([front(t) - 4, t - 2, h]); } const s1 = path.at(-1)[0]; curtain(path, -.6, O, 2, 3.4); const back = []; for (let s = s1; s > 95; s -= 1.5) back.push([s, TS(s) - 4.7, 6.55]); curtain([path.at(-1), ...back], -.6, wd(0, 1), 2.4, 3.4); }
+  flush(); return count; };

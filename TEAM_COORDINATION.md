@@ -36,6 +36,17 @@ Codex 26 dekabrda `BakuTraffic.*`, `BakuPeople.*`, `BakuBuses.*` fayllarını d�
 
 ## Jurnal (yenisi yuxarıda)
 
+- **31.12.2026, Claude:** yeraltı piyada keçidləri, iki stadion, Heydər Əliyev Mərkəzi, Dərnəgüldən Həzi Aslanova qədər olan ərazilər (layihə sahibinin tapşırığı).
+  - **Yeni fayllar:** `underpass.js`, `undertextures.js`, `foot_data.js` (keçidlər); `stadiums.js`, `stadiumtextures.js` (Tofiq Bəhramov və Olimpiya stadionları); `hacpark.js` (Mərkəzin meydanı); `districts.js` (prospekt və həyət ağacları); `modern.js` (27 tanınmış bina); sınaq üçün `under_try.js`, `stad_try.js`.
+  - **`heydar.js` sıfırdan yazılıb:** layihə sahibi əvvəlki modeli bəyənmədi. Hündürlüklər dərc olunmuş çertyojlardandır (zirvə +74,10 m).
+  - **`towers.js` indi hazır modellərin (`bakuModel`) hündür evlərini də geyindirir:** yeri və hündürlüyü dəyişmir, üzündə eyvan, rəngli zolaq və şüşə çıxma olur. Köhnə mərkəzin 27 m-dən alçaq evlərinə toxunulmayıb.
+  - **Ortaq fayllarda:** `build_city.js` (yeni materiallar 116–153, küçədəki "METRO" köşkləri çıxarılıb, əsl girişləri `BakuMetro.cpp` qoyur), `under.js` (hasarlar pillənin üstündən keçmir), `lows.js`, `moremarks.js`, `newmarks.js`, `export_gltf.js`, `CityLoader.cs`, `surfaces.py`, `import_city.py`, `sea.py`, `BakuMetro.cpp` (`ByStairs`), `BakuScatter.cpp` (`-BakuWalk -BakuPath=` yeriş sınağı), `palette.js` (240 rəng, dolub).
+  - **Diqqət:** yeni material əlavə olunanda `m11_m23` bölgəsi də ixrac olunmalıdır, yoxsa qara damalı görünür.
+  - **Yoxlanıb (31.12, 08:56 yığması və ondan əvvəlkilər):** 19 ərazidən hərəsinin havadan və küçədən görünüşü, tanınmış binalar, Mərkəz hər tərəfdən, dörd görünüş gecə; "Ultra", 1920×1080: 65–92 fps. Keçidlərdə 150 yoldan 147-si avtomatik yeridilərək keçilib (90-ı ilk yığmada, təkrar yoxlanmayıb), ikisi sonuncu düzəlişdən sonra ayrıca sınanmayıb, biri çıxışın ağzında dayanır (29_7, 6827; 5967).
+  - **Yoxlanmayıb:** insanın uzun oyunu, başqa kompüterlər, maşınla sürüş, Olimpiya stadionunun içində gəzmək.
+  - **Qalan:** üç keçid yerləşmir (497270530, 1132237565, 1445572433); fotosu tapılmayan binalar sadədir (siyahı README-də).
+
+
 - **30.12.2026, Claude:** Port Baku, onun ikinci binası, Crescent Mall və ətrafı fotolara görə yenidən quruldu, qrafika qaldırıldı (layihə sahibinin tapşırığı).
   - **Yeni fayllar:** `mallkit.js`, `portbaku.js`, `portbaku2.js`, `crescent.js`, `malltextures.js`, `mall_letters.ps1`. Köhnə Crescent oteli `landmarks.js`-dən çıxarılıb.
   - **Ortaq fayllarda:** `build_city.js`, `CityLoader.cs`, `export_gltf.js` (16 yeni material), `surfaces.py` (şüşədə şəhərin əksi, yaxından daş dənəsi, gecə pəncərələrindəki dənəvər ləkənin düzəlişi: bütün şəhərə aiddir), `import_city.py` (`City` parametri).

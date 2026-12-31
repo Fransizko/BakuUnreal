@@ -260,6 +260,8 @@ def build(tname, fresh=False):
     simple(out, mood, fresh); return out
 def sky_accent(m, mood):
     v = ME.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -800, 300); v.set_editor_property('parameter_name', 'Color'); sky(m, mood, (v, '')); ME.recompile_material(m); L.save_loaded_asset(m, False)
+UNDER = '''float3 a=A*Col.rgb; float lamp=C.r, day=C.g; float3 warm=float3(1,.95,.87);
+Occ=lerp(.15,1,day); /* the engine multiplies the finished picture, glow too, by the occlusion: the lamps are divided by it */ Glow=a*(warm*lamp*lerp(9000,8.5,Night)*(1+Lamp*4)/Occ+Sun/3.14159*float3(.95,.82,.64)*(.105*SunUp*day)); return float4(a,1-lerp(Smooth,Aa,FromPic));'''
 def simple(out, mood, fresh):
     """Car paint, traffic lights and the skin and clothes of people."""
     def make(name):
@@ -293,6 +295,31 @@ def simple(out, mood, fresh):
         if blend: m.set_editor_property('blend_mode', blend); m.set_editor_property('two_sided', True); ME.connect_material_property(num(m, 'Opacity', .16, 300), '', P.MP_OPACITY); m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
         ME.connect_material_property(num(m, 'Rough', lit if lit is not None else .5, 450), '', P.MP_ROUGHNESS); end(m)
     uv, wp, col, nt, tm = (unreal.MaterialExpressionTextureCoordinate, ''), (unreal.MaterialExpressionWorldPosition, ''), (unreal.MaterialExpressionVectorParameter, ''), (unreal.MaterialExpressionCollectionParameter, ''), (unreal.MaterialExpressionTime, '')
+    m = make('M_BakuUnder')   # the foot tunnels: vertex colour r = light of the lamps, g = how much of the sky is seen (Generator/Tools/underpass.js)
+    if m:
+        E = lambda c, x, y: ME.create_material_expression(m, c, x, y)
+        def pic(n, d, k, y): e = E(unreal.MaterialExpressionTextureSampleParameter2D, -1000, y); e.set_editor_property('parameter_name', n); e.set_editor_property('texture', unreal.load_asset(d)); e.set_editor_property('sampler_type', k); return e
+        def mood_of(k, y): e = E(unreal.MaterialExpressionCollectionParameter, -1000, y); e.set_editor_property('collection', mood); e.set_editor_property('parameter_name', k); return e
+        t = pic('Base', '/Engine/EngineResources/WhiteSquareTexture', unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, 0); v = E(unreal.MaterialExpressionVectorParameter, -1000, 250); v.set_editor_property('parameter_name', 'Color'); v.set_editor_property('default_value', unreal.LinearColor(1, 1, 1, 1)); vc = E(unreal.MaterialExpressionVertexColor, -1000, 450)
+        put = [('A', t, 'RGB'), ('Aa', t, 'A'), ('Col', v, ''), ('C', vc, ''), ('Smooth', num(m, 'Smooth', .4, 650), ''), ('FromPic', num(m, 'SmoothFromPicture', 0, 750), ''), ('Lamp', num(m, 'Lamp', 0, 850), ''), ('Night', mood_of('Night', 950), ''), ('Sun', mood_of('Sun', 1050), ''), ('SunUp', mood_of('SunUp', 1150), '')]
+        c = E(unreal.MaterialExpressionCustom, -500, 200); ins, outs = [], []
+        for k, _, _ in put: i = unreal.CustomInput(); i.set_editor_property('input_name', k); ins.append(i)
+        for k, w in (('Glow', OT.CMOT_FLOAT3), ('Occ', OT.CMOT_FLOAT1)): o = unreal.CustomOutput(); o.set_editor_property('output_name', k); o.set_editor_property('output_type', w); outs.append(o)
+        c.set_editor_property('inputs', ins); c.set_editor_property('output_type', OT.CMOT_FLOAT4); c.set_editor_property('additional_outputs', outs); c.set_editor_property('code', UNDER); c.set_editor_property('description', 'Under')
+        for k, e, pin in put:
+            if not ME.connect_material_expressions(e, pin, c, k): unreal.log_error('BAKU under: input %s not connected' % k)
+        for ch, to in (('rgb', P.MP_BASE_COLOR), ('a', P.MP_ROUGHNESS)):
+            x = E(unreal.MaterialExpressionComponentMask, -200, 0); [x.set_editor_property(q, q in ch) for q in 'rgba']
+            if not ME.connect_material_expressions(c, 'return', x, ''): ME.connect_material_expressions(c, '', x, '')
+            ME.connect_material_property(x, '', to)
+        if not ME.connect_material_property(c, 'Glow', P.MP_EMISSIVE_COLOR) or not ME.connect_material_property(c, 'Occ', P.MP_AMBIENT_OCCLUSION): unreal.log_error('BAKU under: outputs')
+        ME.connect_material_property(pic('Bump', '/Engine/EngineMaterials/DefaultNormal', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, 1300), 'RGB', P.MP_NORMAL); ME.connect_material_property(num(m, 'Metal', 0, 1500), '', P.MP_METALLIC); end(m)
+    flat('M_BakuPoly', 'return float3(.012,.20,.145)*lerp(5200,7,Night);', [('Night', nt)], True, .12, unreal.BlendMode.BLEND_TRANSLUCENT)
+    if 'M_BakuPoly' in out and (fresh is True or fresh and 'M_BakuPoly' in fresh):
+        g = out['M_BakuPoly']; g.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+        for e in ME.get_material_expressions(g) if hasattr(ME, 'get_material_expressions') else []:
+            if isinstance(e, unreal.MaterialExpressionScalarParameter) and str(e.get_editor_property('parameter_name')) == 'Opacity': e.set_editor_property('default_value', .62)
+        ME.recompile_material(g); L.save_loaded_asset(g, False)
     flat('M_BakuAccent', 'return Color;', [('Color', col)], False, .4)
     if 'M_BakuAccent' in out and (fresh is True or fresh and 'M_BakuAccent' in fresh): sky_accent(out['M_BakuAccent'], mood)
     flat('M_BakuRoomGlass', 'return float3(5,6,6.5);', [], True, .05, unreal.BlendMode.BLEND_TRANSLUCENT)
@@ -311,5 +338,5 @@ def simple(out, mood, fresh):
 def kind(n, d):
     if n == 'M_paint': return 'M_BakuCarPaint'
     if n == 'M_377_Glass': return 'M_BakuLed'
-    if d.get('kind'): return {'paint': 'M_BakuPaint', 'shop': 'M_BakuShop', 'glow': 'M_BakuGlow', 'board': 'M_BakuBoard', 'plain': 'M_Baku', 'far': 'M_BakuFar', 'accent': 'M_BakuAccent', 'roomglass': 'M_BakuRoomGlass', 'roomlight': 'M_BakuRoomLight', 'roomscreen': 'M_BakuRoomScreen', 'outside': 'M_BakuOutside', 'jet': 'M_BakuJet'}[d['kind']]
+    if d.get('kind'): return {'paint': 'M_BakuPaint', 'shop': 'M_BakuShop', 'glow': 'M_BakuGlow', 'board': 'M_BakuBoard', 'plain': 'M_Baku', 'far': 'M_BakuFar', 'accent': 'M_BakuAccent', 'roomglass': 'M_BakuRoomGlass', 'roomlight': 'M_BakuRoomLight', 'roomscreen': 'M_BakuRoomScreen', 'outside': 'M_BakuOutside', 'jet': 'M_BakuJet', 'under': 'M_BakuUnder', 'poly': 'M_BakuPoly'}[d['kind']]
     return 'M_BakuGround' if n == 'M_ground' else 'M_BakuRoad' if n == 'M_asphalt' else 'M_BakuLeaf' if n[2:] in ('leafcard', 'pinecard', 'palmcard', 'olivecard') else 'M_BakuCut' if d['cut'] else 'M_Baku'

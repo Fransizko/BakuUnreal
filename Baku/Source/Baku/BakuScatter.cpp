@@ -21,6 +21,7 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HighResScreenshot.h"
 #include "Kismet/GameplayStatics.h"
@@ -105,7 +106,22 @@ void ABakuWalkTest::Ground()
 }
 void ABakuWalkTest::Tick(float Delta)
 {
-	Super::Tick(Delta); APawn* P = UGameplayStatics::GetPlayerPawn(this, 0); if (!P) return; static const FVector Ways[] = { FVector(1, 0, 0), FVector(0, 1, 0), FVector(-1, 0, 0), FVector(0, -1, 0), FVector(.93f, -.37f, 0) }; // the last one goes straight into the Real Market shop
+	Super::Tick(Delta); APawn* P = UGameplayStatics::GetPlayerPawn(this, 0); if (!P) return;
+	// -BakuPath=<file>: walks along the given ways (a line: name;x,z,y x,z,y ...) and writes where it could not go on. For the foot tunnels, the lines come from foot.json of the regions
+	static TArray<TPair<FString, TArray<FVector>>> Path; static int32 Way = -1, Point = 0, Good = 0; static float Stuck = 0, Best = 0, Settle = 0; static FString Report; FString File;
+	if (Way == -1 && FParse::Value(FCommandLine::Get(), TEXT("BakuPath="), File)) { TArray<FString> L; FFileHelper::LoadFileToStringArray(L, *File); for (const FString& Q : L) { FString N, R; if (!Q.Split(TEXT(";"), &N, &R)) continue; TArray<FString> A; R.ParseIntoArray(A, TEXT(" ")); auto& W = Path.AddDefaulted_GetRef(); W.Key = N; for (const FString& S : A) { TArray<FString> V; S.ParseIntoArray(V, TEXT(",")); if (V.Num() == 3) W.Value.Add(Baku::ToWorld(FCString::Atof(*V[0]), FCString::Atof(*V[2]), FCString::Atof(*V[1]))); } } Way = 0; Point = -1; UGameplayStatics::SetGlobalTimeDilation(this, 2); } // twice as fast, more makes the walker jump over the steps
+	if (Path.Num())
+	{
+		if (Way >= Path.Num()) { UE_LOG(LogTemp, Display, TEXT("BAKU PATHS DONE good %d of %d"), Good, Path.Num()); FFileHelper::SaveStringToFile(FString::Printf(TEXT("good %d of %d\n"), Good, Path.Num()) + Report, *(Baku::Shots() / TEXT("path.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); Path.Reset(); FPlatformMisc::RequestExit(false); return; }
+		auto& W = Path[Way]; auto* Ch = Cast<ACharacter>(P); if (!Ch || W.Value.Num() < 2) { Way++; Point = -1; return; }
+		if (Point < 0) { if (Ch->GetCharacterMovement()) Ch->GetCharacterMovement()->MaxWalkSpeed = 380; if (Settle == 0) { P->SetActorLocation(W.Value[0] + FVector(0, 0, 130), false, nullptr, ETeleportType::TeleportPhysics); if (auto* G = ABakuWorld::Get(this)) G->Rush(W.Value[0]); } Settle += Delta; auto* G = ABakuWorld::Get(this); if (Settle < 1.5f || (G && Settle < 25 && !G->Settled(W.Value[0]))) { P->SetActorLocation(W.Value[0] + FVector(0, 0, 130), false, nullptr, ETeleportType::TeleportPhysics); return; } Point = 1; Stuck = 0; Best = 1e9f; return; }
+		const FVector To = W.Value[Point], Now = P->GetActorLocation(); const float D = FVector::Dist2D(To, Now); if (D < Best - 5) { Best = D; Stuck = 0; } else Stuck += Delta; P->AddMovementInput((To - Now).GetSafeNormal2D());
+		if (auto* PC = Cast<APlayerController>(P->GetController())) PC->SetControlRotation(FRotator(-4, (To - Now).Rotation().Yaw, 0));
+		const bool bLast = Point == W.Value.Num() - 1; if (D < 45) { const float Off = (Now.Z - 90 - To.Z) / 100; if (FMath::Abs(Off) > .8f) { Report += FString::Printf(TEXT("%s: height differs by %.1f m at point %d\n"), *W.Key, Off, Point); Way++; Point = -1; Settle = 0; return; } if (bLast) { Good++; Way++; Point = -1; Settle = 0; } else { Point++; Best = 1e9f; Stuck = 0; } }
+		else if (Stuck > 2.5f) { const FVector G = Baku::ToGame(Now); Report += FString::Printf(TEXT("%s: stopped at %.1f,%.1f height %.1f, point %d of %d, %.1f m away\n"), *W.Key, G.X, G.Z, G.Y, Point, W.Value.Num(), D / 100); Way++; Point = -1; Settle = 0; }
+		return;
+	}
+	static const FVector Ways[] = { FVector(1, 0, 0), FVector(0, 1, 0), FVector(-1, 0, 0), FVector(0, -1, 0), FVector(.93f, -.37f, 0) }; // the last one goes straight into the Real Market shop
 	Left -= Delta; if (Leg >= 0) { P->AddMovementInput(Ways[Leg]); Sum += Delta; Frames++; }
 	if (Left > 0) return;
 	const FVector At = P->GetActorLocation();

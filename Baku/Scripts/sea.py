@@ -22,7 +22,7 @@ COMMON = '''struct F {
 float3 w=float3(-W.x,W.z,W.y)/100; float2 uv=(w.xz-float2(X0,Z0))/float2(SX,SZ); float4 m=any(uv<0)||any(uv>1)?float4(1,0,0,1):Texture2DSampleLevel(Map,MapSampler,float2(uv.x,1-uv.y),0);
 float shore=m.r*m.r*512, beach=m.g, calm=saturate(m.b*1.6), far=length(W-Eye)/100, amp=lerp(1,.3,calm)*lerp(.3,1,smoothstep(8,220,shore));
 '''.replace('X0', '%.1f' % EXT['x0']).replace('Z0', '%.1f' % EXT['z0']).replace('SX', '%.1f' % (EXT['x1'] - EXT['x0'])).replace('SZ', '%.1f' % (EXT['z1'] - EXT['z0']))
-LIFT = COMMON + '''float3 g=f.Swell(w.xz,T,far,amp,.27); float y=g.x; if(beach>.05&&far<700){ y+=f.Surf(w.xz,T,shore).x*beach; y+=beach*.13*sin(T*.62+f.N(w.xz/26)*7)*smoothstep(26,4,shore); } return float3(0,0,y*100);'''
+LIFT = COMMON + '''float3 g=f.Swell(w.xz,T,far,amp,.27); float y=g.x; if(beach>.05&&far<700){ y+=f.Surf(w.xz,T,shore).x*beach; y+=beach*.13*sin(T*.62+f.N(w.xz/26)*7)*smoothstep(26,4,shore); } return float3(0,0,y*100-900*smoothstep(.9,.45,m.a)); /* alpha 0: a foot tunnel lies here, the water goes down */'''
 LOOK = COMMON + '''float3 g=f.Swell(w.xz,T,far,amp,.02); float2 sl=g.yz; float near=saturate(1-far/260);
 float2 q1=float2(w.x*.8+w.z*.6,w.z*.8-w.x*.6), q2=float2(w.x*.55-w.z*.83,w.z*.55+w.x*.83); float2 r=f.Ripple(q1*.62+float2(T*.31,T*.22))*.075*saturate(1-far/420)+f.Ripple(q2*1.55-float2(T*.42,T*.51))*.06*near+f.Ripple(q1*3.7+float2(-T*.9,T*.8))*.035*saturate(1-far/90); sl+=r*lerp(1,.6,calm);
 float2 sf=beach>.05&&far<900?f.Surf(w.xz,T,shore)*beach:0; float lace=f.N(w.xz*1.5+T*.12)*.55+f.N(w.xz*4.3-T*.2)*.45, foam=saturate(sf.y*1.5-(1-lace)*.85);

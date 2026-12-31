@@ -3,7 +3,7 @@ import bpy, sys, json, math, os
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]; bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; NIGHT = os.environ.get('NIGHT')
 bpy.ops.wm.obj_import(filepath=a[0], forward_axis='NEGATIVE_Z', up_axis='Y'); pal = json.load(open(a[0] + '.json')); TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', 'Baku', 'Resources', 'Textures')
-col = {'white': (.9, .9, .89), 'blueGlass': (.10, .20, .26), 'pane': (.10, .13, .16), 'concrete': (.62, .61, .58), 'hedge': (.2, .33, .12), 'roof': (.4, .39, .37), 'railing': (.5, .55, .6), 'shopGlass': (.3, .26, .2), 'pool': (.1, .4, .42)}
+col = {'limeDet': (.8, .74, .62), 'woodPanel': (.42, .28, .17), 'white': (.9, .9, .89), 'blueGlass': (.10, .20, .26), 'pane': (.10, .13, .16), 'concrete': (.62, .61, .58), 'hedge': (.2, .33, .12), 'roof': (.4, .39, .37), 'railing': (.5, .55, .6), 'shopGlass': (.3, .26, .2), 'pool': (.1, .4, .42), 'gold': (.85, .66, .25), 'marking': (.9, .9, .9), 'uIron': (.05, .05, .055), 'uSteel': (.6, .61, .62), 'uGlass': (.6, .72, .7), 'zinc': (.55, .57, .6), 'uGranite': (.3, .3, .3), 'uSignBlue': (.1, .35, .55), 'white': (.9, .9, .88), 'yellow': (.8, .65, .2), 'ulubeyGrass': (.25, .42, .16)}
 METAL = {'skinBlue': .9, 'skinClear': .7, 'skinDark': .8, 'sash': .5, 'sheetSteel': .4, 'sheetBlack': .3, 'slats': .5, 'sheetWhite': .1}; lin = lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
 for m in bpy.data.materials:
     n = m.name.split('.')[0]; k = n.rsplit('_', 1); base = k[0] if len(k) > 1 and k[1].isdigit() else n; f = os.path.join(TEX, base + '.png'); m.use_nodes = True; t = m.node_tree; b = t.nodes.get('Principled BSDF') or t.nodes.new('ShaderNodeBsdfPrincipled')
@@ -18,6 +18,8 @@ for m in bpy.data.materials:
     if base == 'shopGlow': b.inputs['Emission Color'].default_value = (*[lin(v) for v in c], 1); b.inputs['Emission Strength'].default_value = 5 if NIGHT else .9
     if NIGHT and base in ('shopGlass', 'skinClear'): b.inputs['Emission Color'].default_value = (1, .7, .4, 1); b.inputs['Emission Strength'].default_value = .5
     b.inputs['Metallic'].default_value = METAL.get(base, 0)
+if os.environ.get('CULL'):  # walls turned the wrong way are not seen in the game
+    for m in bpy.data.materials: m.use_backface_culling = True
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']
 if NIGHT: bg.inputs[0].default_value = (.03, .05, .11, 1); bg.inputs[1].default_value = .6
 else:
